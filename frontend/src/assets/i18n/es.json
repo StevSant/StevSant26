@@ -30,7 +30,8 @@
     "hideArchived": "Ocultar archivados",
     "view": "Ver",
     "empty": "Sin elementos",
-    "emptyHint": "Comienza creando tu primer elemento"
+    "emptyHint": "Comienza creando tu primer elemento",
+    "dismiss": "Descartar"
   },
   "auth": {
     "login": "Iniciar sesión",
@@ -173,6 +174,7 @@
     "empty": "No hay proyectos",
     "emptyHint": "Comienza creando tu primer proyecto",
     "viewProject": "Ver proyecto",
+    "subProjects": "sub-proyectos",
     "fields": {
       "title": "Título",
       "description": "Descripción",
@@ -248,28 +250,45 @@
   },
   "skillUsages": {
     "title": "Uso de Habilidades",
+    "subtitle": "Vincula habilidades con proyectos, experiencias, competencias o eventos",
     "sectionTitle": "Habilidades Utilizadas",
     "create": "Nuevo Uso de Habilidad",
     "edit": "Editar Uso de Habilidad",
     "list": "Lista de Uso de Habilidades",
+    "newUse": "Nuevo Uso",
+    "createLink": "Crear vínculo",
+    "baseInfo": "Información Base",
+    "translatableContent": "Contenido Traducible",
     "addSkill": "Agregar Habilidad",
     "newSkill": "Nueva Habilidad",
     "selectSkill": "Selecciona una habilidad",
+    "selectSource": "Selecciona una fuente",
+    "noSourceOptions": "Sin opciones disponibles",
     "levelLabel": "Nivel de Dominio (1-5)",
     "clearLevel": "Limpiar",
     "startDate": "Fecha de Inicio",
     "endDate": "Fecha de Fin",
     "notesLabel": "Notas (opcional)",
     "notesPlaceholder": "Notas sobre cómo usaste esta habilidad...",
+    "notesFormPlaceholder": "Describe cómo usaste esta habilidad...",
     "add": "Agregar",
     "saving": "Guardando...",
+    "empty": "No hay usos de habilidades",
+    "emptyHint": "Vincula habilidades con tus proyectos",
     "emptyState": "No hay habilidades asociadas aún",
     "emptyStateHint": "Haz clic en \"Agregar Habilidad\" para comenzar",
     "unknownSkill": "Habilidad desconocida",
     "fields": {
       "skill": "Habilidad",
       "source": "Fuente",
+      "sourceType": "Tipo de Fuente",
       "notes": "Notas"
+    },
+    "sourceTypes": {
+      "project": "Proyecto",
+      "experience": "Experiencia",
+      "competition": "Competencia",
+      "event": "Evento"
     },
     "errors": {
       "loadError": "Error al cargar los usos de habilidades",
@@ -458,7 +477,13 @@
     "errorUpload": "Error al subir la imagen. Por favor intenta de nuevo.",
     "errorDelete": "Error al eliminar la imagen.",
     "dragToReorder": "Arrastra para reordenar imágenes",
-    "savedImages": "Imágenes guardadas:"
+    "savedImages": "Imágenes guardadas:",
+    "clickHere": "Haz clic",
+    "orDragImage": "o arrastra una imagen",
+    "changeBanner": "Cambiar banner",
+    "removeBanner": "Eliminar banner",
+    "orDragBanner": "o arrastra una imagen de banner",
+    "bannerRecommended": "Recomendado: 1500 x 500px"
   },
   "documentUpload": {
     "clickToUpload": "Haz clic para subir documentos",
@@ -474,7 +499,9 @@
     "descriptionPlaceholder": "Descripción (opcional)",
     "editTranslations": "Editar traducciones",
     "saveTranslations": "Guardar",
-    "translations": "Contenido Traducible"
+    "translations": "Contenido Traducible",
+    "viewDocument": "Ver documento",
+    "defaultName": "Documento"
   },
   "confirmDialog": {
     "defaultTitle": "¿Estás seguro?",
@@ -774,6 +801,8 @@
   "analytics": {
     "title": "Analíticas",
     "subtitle": "Rastrea quién visita tu portafolio y cómo interactúa con él",
+    "home": "Inicio",
+    "unknown": "Desconocido",
     "days": "d",
     "totalViews": "Vistas Totales",
     "uniqueVisitors": "Visitantes Únicos",

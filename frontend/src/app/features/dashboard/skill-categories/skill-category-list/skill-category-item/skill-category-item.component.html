@@ -25,7 +25,9 @@
   </div>
 
   <!-- Actions -->
-  <div class="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+  <div
+    class="flex items-center gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
+  >
     <button (click)="pinToggled.emit()" class="icon-btn-pin">
       <mat-icon
         class="text-[20px]"

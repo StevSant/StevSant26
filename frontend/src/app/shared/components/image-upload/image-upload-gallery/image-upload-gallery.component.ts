@@ -2,11 +2,12 @@ import { Component, input, output } from '@angular/core';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ExistingImage } from '../image-upload.component';
 import { MatIcon } from '@angular/material/icon';
+import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-image-upload-gallery',
   standalone: true,
-  imports: [DragDropModule, MatIcon],
+  imports: [DragDropModule, MatIcon, TranslatePipe],
   templateUrl: './image-upload-gallery.component.html',
 })
 export class ImageUploadGalleryComponent {

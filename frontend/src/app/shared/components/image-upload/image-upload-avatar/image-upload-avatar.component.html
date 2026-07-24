@@ -18,7 +18,7 @@
             type="button"
             (click)="onViewImage($event)"
             class="p-2 bg-(--color-accent) hover:bg-(--color-accent-hover) rounded-full text-white transition-colors"
-            title="Ver imagen completa"
+            [title]="'imageUpload.viewFull' | translate"
           >
             <mat-icon class="text-[20px]">zoom_in</mat-icon>
           </button>
@@ -27,7 +27,7 @@
             type="button"
             (click)="fileInput.click()"
             class="p-2 bg-(--color-bg-secondary) hover:bg-(--color-bg-tertiary) rounded-full text-(--color-text-primary) transition-colors"
-            title="Cambiar imagen"
+            [title]="'imageUpload.changeImage' | translate"
           >
             <mat-icon class="text-[20px]">photo_camera</mat-icon>
           </button>
@@ -36,7 +36,7 @@
             type="button"
             (click)="onRemoveImage($event)"
             class="p-2 bg-(--color-error) hover:bg-(--color-error-hover) rounded-full text-white transition-colors"
-            title="Eliminar imagen"
+            [title]="'imageUpload.removeImage' | translate"
           >
             <mat-icon class="text-[20px]">close</mat-icon>
           </button>
@@ -75,7 +75,7 @@
             ></path>
           </svg>
         } @else {
-          <mat-icon class="text-[40px] text-(--color-text-muted)" >person</mat-icon>
+          <mat-icon class="text-[40px] text-(--color-text-muted)">person</mat-icon>
         }
       </div>
     }
@@ -84,10 +84,10 @@
   <!-- Upload hint text -->
   @if (!currentImageUrl() && !uploading()) {
     <p class="text-sm text-(--color-text-muted) text-center">
-      <span class="text-(--color-accent) font-medium cursor-pointer" (click)="fileInput.click()"
-        >Haz clic</span
-      >
-      o arrastra una imagen
+      <span class="text-(--color-accent) font-medium cursor-pointer" (click)="fileInput.click()">{{
+        'imageUpload.clickHere' | translate
+      }}</span>
+      {{ 'imageUpload.orDragImage' | translate }}
     </p>
   }
 

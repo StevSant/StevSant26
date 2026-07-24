@@ -37,16 +37,21 @@
           ></path>
         </svg>
         <p class="text-(--color-text-muted)">
-          Subiendo imagen{{ uploadProgress() ? ' (' + uploadProgress() + '%)' : '...' }}
+          {{ 'imageUpload.uploading' | translate
+          }}{{ uploadProgress() ? ' (' + uploadProgress() + '%)' : '...' }}
         </p>
       </div>
     } @else {
       <mat-icon class="mx-auto text-[48px] text-(--color-text-muted)">add_photo_alternate</mat-icon>
       <p class="mt-2 text-sm text-(--color-text-muted)">
-        <span class="text-(--color-accent) font-medium">Haz clic para subir</span> o arrastra y
-        suelta
+        <span class="text-(--color-accent) font-medium">{{
+          'imageUpload.clickToUpload' | translate
+        }}</span>
+        {{ 'imageUpload.orDragDrop' | translate }}
       </p>
-      <p class="mt-1 text-xs text-(--color-text-disabled)">PNG, JPG, GIF, WebP hasta 10MB</p>
+      <p class="mt-1 text-xs text-(--color-text-disabled)">
+        {{ 'imageUpload.maxSize' | translate }}
+      </p>
     }
   </div>
 </div>

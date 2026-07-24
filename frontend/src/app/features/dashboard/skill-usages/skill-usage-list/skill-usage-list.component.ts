@@ -10,6 +10,7 @@ import { LoggerService } from '@core/services/logger.service';
 import { CrudService, TranslationDataService } from '@core/services';
 import { MatIcon } from '@angular/material/icon';
 import { DashboardListSkeletonComponent } from '@shared/components/dashboard-list-skeleton/dashboard-list-skeleton.component';
+import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-skill-usage-list',
@@ -22,6 +23,7 @@ import { DashboardListSkeletonComponent } from '@shared/components/dashboard-lis
     SkillUsageListItemComponent,
     MatIcon,
     DashboardListSkeletonComponent,
+    TranslatePipe,
   ],
   templateUrl: './skill-usage-list.component.html',
 })

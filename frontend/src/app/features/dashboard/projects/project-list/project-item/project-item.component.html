@@ -11,7 +11,10 @@
       (click)="expandToggled.emit()"
       class="p-1 text-[var(--color-text-muted)] hover:text-[var(--color-accent)] transition-colors shrink-0"
     >
-      <mat-icon class="text-[20px] transition-transform duration-200" [class.rotate-90]="isExpanded()" >chevron_right</mat-icon
+      <mat-icon
+        class="text-[20px] transition-transform duration-200"
+        [class.rotate-90]="isExpanded()"
+        >chevron_right</mat-icon
       >
     </button>
   }
@@ -35,8 +38,7 @@
   <!-- Pin Indicator -->
   @if (item().is_pinned) {
     <div class="text-[var(--color-pin)]">
-      <mat-icon class="text-[20px]" style="font-variation-settings: 'FILL' 1" >star</mat-icon
-      >
+      <mat-icon class="text-[20px]" style="font-variation-settings: 'FILL' 1">star</mat-icon>
     </div>
   }
 
@@ -55,7 +57,7 @@
         class="inline-flex items-center gap-1 text-xs text-[var(--color-accent-light)] mt-0.5 hover:underline cursor-pointer"
       >
         <mat-icon class="text-[12px]">grid_view</mat-icon>
-        {{ subProjectCount() }} sub-projects
+        {{ subProjectCount() }} {{ 'projects.subProjects' | translate }}
       </button>
     }
     @if (description()) {
@@ -93,13 +95,18 @@
   }
 
   <!-- Actions -->
-  <div class="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+  <div
+    class="flex items-center gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
+  >
     <button
       (click)="pinToggled.emit()"
       [title]="item().is_pinned ? ('common.unpin' | translate) : ('common.pin' | translate)"
       class="icon-btn-pin"
     >
-      <mat-icon class="text-[20px]" [style.font-variation-settings]="item().is_pinned ? '\'FILL\' 1' : '\'FILL\' 0'" >star</mat-icon
+      <mat-icon
+        class="text-[20px]"
+        [style.font-variation-settings]="item().is_pinned ? '\'FILL\' 1' : '\'FILL\' 0'"
+        >star</mat-icon
       >
     </button>
     <a [routerLink]="[item().id]" class="icon-btn-edit" [title]="'common.edit' | translate">

@@ -72,6 +72,7 @@ export class ExperienceListComponent implements OnInit {
       );
       if (error) throw error;
       this.items.set(data || []);
+      this.clampPage();
       this.buildCompanyOptions(data || []);
       await this.loadImages(data || []);
     } catch (err) {
@@ -159,6 +160,11 @@ export class ExperienceListComponent implements OnInit {
     this.currentPage.set(page);
   }
 
+  private clampPage(): void {
+    const maxPage = Math.max(1, Math.ceil(this.filteredItems().length / this.pageSize));
+    if (this.currentPage() > maxPage) this.currentPage.set(maxPage);
+  }
+
   onSearchChange(text: string): void {
     this.searchText.set(text);
     this.currentPage.set(1);
@@ -174,12 +180,14 @@ export class ExperienceListComponent implements OnInit {
   }
 
   async drop(event: CdkDragDrop<Experience[]>): Promise<void> {
+    if (event.previousIndex === event.currentIndex) return;
+    const rendered = this.paginatedItems();
+    const movedItem = rendered[event.previousIndex];
+    const targetItem = rendered[event.currentIndex];
+    if (!movedItem || !targetItem) return;
     const allItems = [...this.items()];
-    const filtered = this.filteredItems();
-    const movedItem = filtered[event.previousIndex];
-    const targetItem = filtered[event.currentIndex];
-    const fromIndex = allItems.indexOf(movedItem);
-    const toIndex = allItems.indexOf(targetItem);
+    const fromIndex = allItems.findIndex((i) => i.id === movedItem.id);
+    const toIndex = allItems.findIndex((i) => i.id === targetItem.id);
     if (fromIndex < 0 || toIndex < 0) return;
     moveItemInArray(allItems, fromIndex, toIndex);
     allItems.forEach((item, i) => ((item as any).position = i));

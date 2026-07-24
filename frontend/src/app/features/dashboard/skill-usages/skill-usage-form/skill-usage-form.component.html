@@ -1,7 +1,7 @@
 <div class="max-w-2xl mx-auto">
   <app-form-header
     [backRoute]="'/dashboard/skill-usages'"
-    [title]="isNew ? 'Nuevo Uso de Habilidad' : 'Editar Uso de Habilidad'"
+    [title]="isNew ? ('skillUsages.create' | translate) : ('skillUsages.edit' | translate)"
   />
 
   @if (loading()) {
@@ -39,7 +39,9 @@
       }
 
       <div class="flex justify-end gap-3">
-        <a routerLink="/dashboard/skill-usages" class="btn-secondary">Cancelar</a>
+        <a routerLink="/dashboard/skill-usages" class="btn-secondary">{{
+          'common.cancel' | translate
+        }}</a>
         <button type="submit" [disabled]="saving()" class="btn-primary flex items-center gap-2">
           @if (saving()) {
             <svg
@@ -62,9 +64,11 @@
                 d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
               ></path>
             </svg>
-            <span>Guardando...</span>
+            <span>{{ 'common.saving' | translate }}</span>
           } @else {
-            <span>{{ isNew ? 'Crear Vínculo' : 'Guardar Cambios' }}</span>
+            <span>{{
+              isNew ? ('skillUsages.createLink' | translate) : ('common.saveChanges' | translate)
+            }}</span>
           }
         </button>
       </div>

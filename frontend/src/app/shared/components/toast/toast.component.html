@@ -9,7 +9,7 @@
         type="button"
         (click)="toastService.dismiss(toast.id)"
         class="opacity-60 hover:opacity-100 transition-opacity shrink-0 text-current"
-        aria-label="Dismiss"
+        [attr.aria-label]="'common.dismiss' | translate"
       >
         &times;
       </button>

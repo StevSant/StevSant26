@@ -30,7 +30,8 @@
     "hideArchived": "Hide archived",
     "view": "View",
     "empty": "No items",
-    "emptyHint": "Start by creating your first item"
+    "emptyHint": "Start by creating your first item",
+    "dismiss": "Dismiss"
   },
   "auth": {
     "login": "Sign in",
@@ -173,6 +174,7 @@
     "empty": "No projects",
     "emptyHint": "Start by creating your first project",
     "viewProject": "View project",
+    "subProjects": "sub-projects",
     "fields": {
       "title": "Title",
       "description": "Description",
@@ -248,28 +250,45 @@
   },
   "skillUsages": {
     "title": "Skill Usages",
+    "subtitle": "Link skills with projects, experiences, competitions or events",
     "sectionTitle": "Skills Used",
     "create": "New Skill Usage",
     "edit": "Edit Skill Usage",
     "list": "Skill Usage List",
+    "newUse": "New Usage",
+    "createLink": "Create link",
+    "baseInfo": "Base Information",
+    "translatableContent": "Translatable Content",
     "addSkill": "Add Skill",
     "newSkill": "New Skill",
     "selectSkill": "Select a skill",
+    "selectSource": "Select a source",
+    "noSourceOptions": "No options available",
     "levelLabel": "Proficiency Level (1-5)",
     "clearLevel": "Clear",
     "startDate": "Start Date",
     "endDate": "End Date",
     "notesLabel": "Notes (optional)",
     "notesPlaceholder": "Notes about how you used this skill...",
+    "notesFormPlaceholder": "Describe how you used this skill...",
     "add": "Add",
     "saving": "Saving...",
+    "empty": "No skill usages",
+    "emptyHint": "Link skills with your projects",
     "emptyState": "No skills associated yet",
     "emptyStateHint": "Click \"Add Skill\" to get started",
     "unknownSkill": "Unknown skill",
     "fields": {
       "skill": "Skill",
       "source": "Source",
+      "sourceType": "Source Type",
       "notes": "Notes"
+    },
+    "sourceTypes": {
+      "project": "Project",
+      "experience": "Experience",
+      "competition": "Competition",
+      "event": "Event"
     },
     "errors": {
       "loadError": "Error loading skill usages",
@@ -460,7 +479,13 @@
     "errorUpload": "Error uploading image. Please try again.",
     "errorDelete": "Error deleting image.",
     "dragToReorder": "Drag to reorder images",
-    "savedImages": "Saved images:"
+    "savedImages": "Saved images:",
+    "clickHere": "Click",
+    "orDragImage": "or drag an image",
+    "changeBanner": "Change banner",
+    "removeBanner": "Remove banner",
+    "orDragBanner": "or drag a banner image",
+    "bannerRecommended": "Recommended: 1500 x 500px"
   },
   "documentUpload": {
     "clickToUpload": "Click to upload documents",
@@ -476,7 +501,9 @@
     "descriptionPlaceholder": "Description (optional)",
     "editTranslations": "Edit translations",
     "saveTranslations": "Save",
-    "translations": "Translatable Content"
+    "translations": "Translatable Content",
+    "viewDocument": "View document",
+    "defaultName": "Document"
   },
   "confirmDialog": {
     "defaultTitle": "Are you sure?",
@@ -776,6 +803,8 @@
   "analytics": {
     "title": "Analytics",
     "subtitle": "Track who visits your portfolio and how they interact with it",
+    "home": "Home",
+    "unknown": "Unknown",
     "days": "d",
     "totalViews": "Total Page Views",
     "uniqueVisitors": "Unique Visitors",

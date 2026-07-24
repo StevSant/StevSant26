@@ -5,6 +5,7 @@ import { TranslationDataService } from '@core/services/translation-data.service'
 import { TranslateService } from '@core/services/translate.service';
 import { LoggerService } from '@core/services/logger.service';
 import { MatIcon } from '@angular/material/icon';
+import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
 interface SourceOption {
   id: number;
@@ -14,7 +15,7 @@ interface SourceOption {
 @Component({
   selector: 'app-skill-usage-form-base-info',
   standalone: true,
-  imports: [FormsModule, MatIcon],
+  imports: [FormsModule, MatIcon, TranslatePipe],
   templateUrl: './skill-usage-form-base-info.component.html',
 })
 export class SkillUsageFormBaseInfoComponent implements OnInit {
@@ -75,26 +76,44 @@ export class SkillUsageFormBaseInfoComponent implements OnInit {
       let options: SourceOption[] = [];
 
       if (type === 'project') {
-        const { data } = await this.translationData.getWithTranslations<Project>('project', 'project_translation', 'project_id');
-        options = (data || []).map(p => ({
+        const { data } = await this.translationData.getWithTranslations<Project>(
+          'project',
+          'project_translation',
+          'project_id',
+        );
+        options = (data || []).map((p) => ({
           id: p.id,
           label: this.getTranslatedName(p.translations, lang, 'title') || `Project #${p.id}`,
         }));
       } else if (type === 'event') {
-        const { data } = await this.translationData.getWithTranslations<Event>('event', 'event_translation', 'event_id');
-        options = (data || []).map(e => ({
+        const { data } = await this.translationData.getWithTranslations<Event>(
+          'event',
+          'event_translation',
+          'event_id',
+        );
+        options = (data || []).map((e) => ({
           id: e.id,
           label: this.getTranslatedName(e.translations, lang, 'name') || `Event #${e.id}`,
         }));
       } else if (type === 'experience') {
-        const { data } = await this.translationData.getWithTranslations<Experience>('experience', 'experience_translation', 'experience_id');
-        options = (data || []).map(e => ({
+        const { data } = await this.translationData.getWithTranslations<Experience>(
+          'experience',
+          'experience_translation',
+          'experience_id',
+        );
+        options = (data || []).map((e) => ({
           id: e.id,
-          label: (this.getTranslatedName(e.translations, lang, 'role') || `Experience #${e.id}`) + (e.company ? ` - ${e.company}` : ''),
+          label:
+            (this.getTranslatedName(e.translations, lang, 'role') || `Experience #${e.id}`) +
+            (e.company ? ` - ${e.company}` : ''),
         }));
       } else if (type === 'competition') {
-        const { data } = await this.translationData.getWithTranslations<Competition>('competitions', 'competitions_translation', 'competitions_id');
-        options = (data || []).map(c => ({
+        const { data } = await this.translationData.getWithTranslations<Competition>(
+          'competitions',
+          'competitions_translation',
+          'competitions_id',
+        );
+        options = (data || []).map((c) => ({
           id: c.id,
           label: this.getTranslatedName(c.translations, lang, 'name') || `Competition #${c.id}`,
         }));
@@ -109,7 +128,11 @@ export class SkillUsageFormBaseInfoComponent implements OnInit {
     }
   }
 
-  private getTranslatedName(translations: any[] | undefined, lang: string, field: string): string | null {
+  private getTranslatedName(
+    translations: any[] | undefined,
+    lang: string,
+    field: string,
+  ): string | null {
     if (!translations || translations.length === 0) return null;
     const t = translations.find((tr: any) => tr.language?.code === lang);
     return t?.[field] || translations[0]?.[field] || null;

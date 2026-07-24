@@ -1,7 +1,7 @@
 <div class="card p-6 space-y-6">
   <h2 class="text-lg font-semibold text-[var(--color-text-primary)] flex items-center gap-2">
     <mat-icon class="text-[20px] text-[var(--color-accent)]">translate</mat-icon>
-    Contenido Traducible
+    {{ 'skillUsages.translatableContent' | translate }}
   </h2>
 
   <app-language-tabs
@@ -11,7 +11,7 @@
 
   <div>
     <label for="notes" class="label">
-      Notas
+      {{ 'skillUsages.fields.notes' | translate }}
       <span class="text-xs text-[var(--color-text-muted)] ml-2"
         >({{ currentEditLanguage() | uppercase }})</span
       >
@@ -23,7 +23,7 @@
       (ngModelChange)="notesChange.emit($event)"
       rows="3"
       class="input resize-none"
-      placeholder="Describe cómo usaste esta habilidad..."
+      [placeholder]="'skillUsages.notesFormPlaceholder' | translate"
     ></textarea>
   </div>
 </div>

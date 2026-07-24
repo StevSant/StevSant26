@@ -7,12 +7,22 @@ import { TranslateService } from '@core/services/translate.service';
 import { LanguageService } from '@core/services/language.service';
 import { ContentSectionService } from '@core/services/content-section.service';
 import { CrudService } from '@core/services/crud.service';
-import { ContentSection, ContentSectionKey, SourceType, Language, getTranslation, Image } from '@core/models';
+import {
+  ContentSection,
+  ContentSectionKey,
+  SourceType,
+  Language,
+  getTranslation,
+  Image,
+} from '@core/models';
 import { ContentSectionFormData } from '@core/models';
 import { ContentSectionItem } from './content-section-item.model';
 import { ContentSectionAddFormComponent } from './content-section-add-form/content-section-add-form.component';
 import { ContentSectionItemComponent } from './content-section-item/content-section-item.component';
-import { ImageUploadComponent, ExistingImage } from '@shared/components/image-upload/image-upload.component';
+import {
+  ImageUploadComponent,
+  ExistingImage,
+} from '@shared/components/image-upload/image-upload.component';
 import { SECTION_KEY_OPTIONS } from './section-key-options';
 import { LoggerService } from '@core/services/logger.service';
 import { MatIcon } from '@angular/material/icon';
@@ -52,6 +62,8 @@ export class ContentSectionManagerComponent implements OnInit {
   sections = signal<ContentSectionItem[]>([]);
   showAddForm = signal(false);
   editingId = signal<number | null>(null);
+  /** The unsaved (pending) item currently being edited, so save replaces it instead of appending a duplicate */
+  editingPendingItem = signal<ContentSectionItem | null>(null);
   currentEditLanguage = signal<string>('es');
 
   /** Image state per section (keyed by section id) */
@@ -65,8 +77,8 @@ export class ContentSectionManagerComponent implements OnInit {
 
   /** Available filter keys based on existing sections */
   availableFilters = computed(() => {
-    const keys = new Set(this.sections().map(s => s.section_key));
-    return SECTION_KEY_OPTIONS.filter(opt => keys.has(opt.value));
+    const keys = new Set(this.sections().map((s) => s.section_key));
+    return SECTION_KEY_OPTIONS.filter((opt) => keys.has(opt.value));
   });
 
   /** Filtered sections list */
@@ -74,7 +86,7 @@ export class ContentSectionManagerComponent implements OnInit {
     const filter = this.activeFilter();
     const all = this.sections();
     if (!filter) return all;
-    return all.filter(s => s.section_key === filter);
+    return all.filter((s) => s.section_key === filter);
   });
 
   /** Form data for add/edit */
@@ -109,7 +121,7 @@ export class ContentSectionManagerComponent implements OnInit {
     this.loading.set(true);
     try {
       const data = await this.contentSectionService.getByEntity(this.sourceType(), entityId);
-      const items = data.map(s => this.mapToItem(s));
+      const items = data.map((s) => this.mapToItem(s));
       this.sections.set(items);
       await this.loadSectionImages(items);
     } catch (err) {
@@ -125,7 +137,7 @@ export class ContentSectionManagerComponent implements OnInit {
   private mapToItem(section: ContentSection): ContentSectionItem {
     const translations = new Map<string, { title: string; body: string }>();
     for (const lang of this.supportedLanguages) {
-      const trans = section.translations?.find(t => t.language?.code === lang.code);
+      const trans = section.translations?.find((t) => t.language?.code === lang.code);
       translations.set(lang.code, {
         title: trans?.title || '',
         body: trans?.body || '',
@@ -201,6 +213,7 @@ export class ContentSectionManagerComponent implements OnInit {
   openAddForm(): void {
     this.formData = this.createEmptyItem();
     this.editingId.set(null);
+    this.editingPendingItem.set(null);
     this.currentEditLanguage.set('es');
     this.showAddForm.set(true);
     this.error.set(null);
@@ -218,6 +231,8 @@ export class ContentSectionManagerComponent implements OnInit {
       isEditing: true,
     };
     this.editingId.set(item.id ?? null);
+    // Track unsaved items by reference so save replaces rather than appends
+    this.editingPendingItem.set(item.id ? null : item);
     this.currentEditLanguage.set('es');
     this.showAddForm.set(true);
     this.error.set(null);
@@ -226,6 +241,7 @@ export class ContentSectionManagerComponent implements OnInit {
   cancelForm(): void {
     this.showAddForm.set(false);
     this.editingId.set(null);
+    this.editingPendingItem.set(null);
     this.formData = this.createEmptyItem();
   }
 
@@ -242,7 +258,10 @@ export class ContentSectionManagerComponent implements OnInit {
   }
 
   onTranslationChange(event: { field: 'title' | 'body'; value: string }): void {
-    const current = this.formData.translations.get(this.currentEditLanguage()) || { title: '', body: '' };
+    const current = this.formData.translations.get(this.currentEditLanguage()) || {
+      title: '',
+      body: '',
+    };
     current[event.field] = event.value;
     this.formData.translations.set(this.currentEditLanguage(), current);
   }
@@ -251,7 +270,9 @@ export class ContentSectionManagerComponent implements OnInit {
 
   async saveSection(): Promise<void> {
     // Validate: at least one translation must have a title
-    const hasSomeTitle = Array.from(this.formData.translations.values()).some(t => t.title.trim());
+    const hasSomeTitle = Array.from(this.formData.translations.values()).some((t) =>
+      t.title.trim(),
+    );
     if (!hasSomeTitle) {
       this.error.set(this.translateService.instant('contentSections.errors.titleRequired'));
       return;
@@ -265,7 +286,10 @@ export class ContentSectionManagerComponent implements OnInit {
       this.error.set(null);
       try {
         if (editingId) {
-          await this.contentSectionService.update(editingId, this.buildFormData(this.formData, sourceId));
+          await this.contentSectionService.update(
+            editingId,
+            this.buildFormData(this.formData, sourceId),
+          );
         } else {
           this.formData.position = this.sections().length;
           await this.contentSectionService.create(this.buildFormData(this.formData, sourceId));
@@ -278,15 +302,22 @@ export class ContentSectionManagerComponent implements OnInit {
         this.saving.set(false);
       }
     } else {
-      // Entity not yet saved — store in pending
-      if (editingId === null) {
-        this.pendingItems.update(items => [...items, { ...this.formData, isNew: true }]);
-        this.sections.update(items => [...items, { ...this.formData, isNew: true }]);
+      // Entity not yet saved — store in pending. Share one object reference between
+      // both lists so identity-based replace (edit) and reorder (drag) stay consistent.
+      const editingPending = this.editingPendingItem();
+      const newItem: ContentSectionItem = { ...this.formData, isNew: true };
+      if (editingPending) {
+        this.pendingItems.update((items) => items.map((s) => (s === editingPending ? newItem : s)));
+        this.sections.update((items) => items.map((s) => (s === editingPending ? newItem : s)));
+      } else {
+        this.pendingItems.update((items) => [...items, newItem]);
+        this.sections.update((items) => [...items, newItem]);
       }
     }
 
     this.showAddForm.set(false);
     this.editingId.set(null);
+    this.editingPendingItem.set(null);
     this.formData = this.createEmptyItem();
   }
 
@@ -296,14 +327,14 @@ export class ContentSectionManagerComponent implements OnInit {
     if (item.id) {
       try {
         await this.contentSectionService.archive(item.id);
-        this.sections.update(items => items.filter(s => s.id !== item.id));
+        this.sections.update((items) => items.filter((s) => s.id !== item.id));
       } catch (err) {
         this.error.set(this.translateService.instant('contentSections.errors.deleteError'));
         this.logger.error('Delete content section error:', err);
       }
     } else {
-      this.pendingItems.update(items => items.filter(s => s !== item));
-      this.sections.update(items => items.filter(s => s !== item));
+      this.pendingItems.update((items) => items.filter((s) => s !== item));
+      this.sections.update((items) => items.filter((s) => s !== item));
     }
   }
 
@@ -327,14 +358,24 @@ export class ContentSectionManagerComponent implements OnInit {
   // ─── Drag & Drop ────────────────────────────────────
 
   async drop(event: CdkDragDrop<ContentSectionItem[]>): Promise<void> {
+    if (event.previousIndex === event.currentIndex) return;
+    // The list renders filteredSections(); translate the rendered indices to the
+    // full sections() array by item identity so an active filter can't corrupt order.
+    const rendered = this.filteredSections();
+    const movedItem = rendered[event.previousIndex];
+    const targetItem = rendered[event.currentIndex];
+    if (!movedItem || !targetItem) return;
     const items = [...this.sections()];
-    moveItemInArray(items, event.previousIndex, event.currentIndex);
+    const fromIndex = items.indexOf(movedItem);
+    const toIndex = items.indexOf(targetItem);
+    if (fromIndex < 0 || toIndex < 0) return;
+    moveItemInArray(items, fromIndex, toIndex);
     // Update positions locally
     items.forEach((item, index) => (item.position = index));
     this.sections.set(items);
 
     // Persist if items have IDs
-    const savedIds = items.filter(i => i.id).map(i => i.id!);
+    const savedIds = items.filter((i) => i.id).map((i) => i.id!);
     if (savedIds.length > 0) {
       try {
         await this.contentSectionService.reorder(savedIds);
@@ -349,7 +390,7 @@ export class ContentSectionManagerComponent implements OnInit {
 
   /** Load images for all sections */
   private async loadSectionImages(sectionItems: ContentSectionItem[]): Promise<void> {
-    const ids = sectionItems.filter(i => i.id).map(i => i.id!);
+    const ids = sectionItems.filter((i) => i.id).map((i) => i.id!);
     if (ids.length === 0) return;
 
     const { data } = await this.crud
@@ -384,7 +425,10 @@ export class ContentSectionManagerComponent implements OnInit {
   }
 
   /** Handle image upload for a saved section */
-  async onSectionImageUploaded(sectionId: number, data: { path: string; url: string }): Promise<void> {
+  async onSectionImageUploaded(
+    sectionId: number,
+    data: { path: string; url: string },
+  ): Promise<void> {
     try {
       const existingImages = this.getExistingImages(sectionId);
       await this.crud.create('image', {
@@ -401,7 +445,10 @@ export class ContentSectionManagerComponent implements OnInit {
   }
 
   /** Handle image reorder for a saved section */
-  async onSectionImagesReordered(sectionId: number, updates: { id: number; position: number }[]): Promise<void> {
+  async onSectionImagesReordered(
+    sectionId: number,
+    updates: { id: number; position: number }[],
+  ): Promise<void> {
     if (updates.length === 0) return;
     try {
       await this.crud.updatePositions('image', updates);

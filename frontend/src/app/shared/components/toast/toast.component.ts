@@ -1,9 +1,11 @@
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ToastService, Toast } from '@core/services/toast.service';
+import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-toast',
   standalone: true,
+  imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './toast.component.html',
   styleUrl: './toast.component.css',

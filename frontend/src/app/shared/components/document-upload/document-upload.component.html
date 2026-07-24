@@ -74,7 +74,7 @@
               type="button"
               class="p-1.5 rounded-lg text-[var(--color-text-tertiary)] hover:text-[var(--color-accent)] hover:bg-[var(--color-accent)]/10 transition-colors"
               (click)="openDocument(doc.url)"
-              title="Ver documento"
+              [title]="'documentUpload.viewDocument' | translate"
             >
               <mat-icon class="text-[16px]">open_in_new</mat-icon>
             </button>
@@ -105,7 +105,7 @@
             <span class="text-2xl">{{ getFileIcon(doc.file_type) }}</span>
             <div class="flex-1 min-w-0">
               <p class="text-sm font-medium text-[var(--color-text-primary)] truncate">
-                {{ doc.file_name || 'Documento' }}
+                {{ doc.file_name || ('documentUpload.defaultName' | translate) }}
               </p>
               <div class="flex items-center gap-2">
                 @if (doc.file_type) {
@@ -146,7 +146,7 @@
                 type="button"
                 class="p-1.5 rounded-lg text-[var(--color-text-tertiary)] hover:text-[var(--color-accent)] hover:bg-[var(--color-accent)]/10 transition-colors"
                 (click)="openDocument(doc.url)"
-                title="Ver documento"
+                [title]="'documentUpload.viewDocument' | translate"
               >
                 <mat-icon class="text-[16px]">open_in_new</mat-icon>
               </button>

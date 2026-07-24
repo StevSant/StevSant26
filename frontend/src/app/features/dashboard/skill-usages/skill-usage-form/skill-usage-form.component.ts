@@ -10,11 +10,20 @@ import { LoadingSpinnerComponent } from '@shared/components/loading-spinner/load
 import { SkillUsageFormBaseInfoComponent } from './skill-usage-form-base-info/skill-usage-form-base-info.component';
 import { SkillUsageFormTranslationsComponent } from './skill-usage-form-translations/skill-usage-form-translations.component';
 import { LoggerService } from '@core/services/logger.service';
+import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-skill-usage-form',
   standalone: true,
-  imports: [FormsModule, RouterModule, FormHeaderComponent, LoadingSpinnerComponent, SkillUsageFormBaseInfoComponent, SkillUsageFormTranslationsComponent],
+  imports: [
+    FormsModule,
+    RouterModule,
+    FormHeaderComponent,
+    LoadingSpinnerComponent,
+    SkillUsageFormBaseInfoComponent,
+    SkillUsageFormTranslationsComponent,
+    TranslatePipe,
+  ],
   templateUrl: './skill-usage-form.component.html',
 })
 export class SkillUsageFormComponent implements OnInit {
@@ -63,7 +72,7 @@ export class SkillUsageFormComponent implements OnInit {
    */
   getSkillName(skill: Skill): string {
     const lang = this.translateService.currentLang();
-    const translation = skill.translations?.find(t => t.language?.code === lang);
+    const translation = skill.translations?.find((t) => t.language?.code === lang);
     return translation?.name || skill.translations?.[0]?.name || `Skill #${skill.id}`;
   }
 
@@ -87,7 +96,7 @@ export class SkillUsageFormComponent implements OnInit {
       const { data: skillsData } = await this.translationData.getWithTranslations<Skill>(
         'skill',
         'skill_translation',
-        'skill_id'
+        'skill_id',
       );
       this.skills.set(skillsData || []);
 
@@ -95,7 +104,7 @@ export class SkillUsageFormComponent implements OnInit {
         const { data, error } = await this.translationData.getByIdWithTranslations<SkillUsage>(
           'skill_usages',
           'skill_usages_translation',
-          this.currentId
+          this.currentId,
         );
         if (error) throw error;
         if (data) {
@@ -174,7 +183,7 @@ export class SkillUsageFormComponent implements OnInit {
           'skill_usages_translation',
           'skill_usage_id',
           basePayload,
-          translationsPayload
+          translationsPayload,
         );
       } else {
         result = await this.translationData.updateWithTranslations(
@@ -183,7 +192,7 @@ export class SkillUsageFormComponent implements OnInit {
           'skill_usage_id',
           this.currentId!,
           basePayload,
-          translationsPayload
+          translationsPayload,
         );
       }
 

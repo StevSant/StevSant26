@@ -17,7 +17,7 @@
             type="button"
             (click)="onViewImage($event)"
             class="p-2 bg-(--color-accent) hover:bg-(--color-accent-hover) rounded-full text-white transition-colors"
-            title="Ver imagen completa"
+            [title]="'imageUpload.viewFull' | translate"
           >
             <mat-icon class="text-[20px]">zoom_in</mat-icon>
           </button>
@@ -26,7 +26,7 @@
             type="button"
             (click)="fileInput.click()"
             class="p-2 bg-(--color-bg-secondary) hover:bg-(--color-bg-tertiary) rounded-full text-(--color-text-primary) transition-colors"
-            title="Cambiar banner"
+            [title]="'imageUpload.changeBanner' | translate"
           >
             <mat-icon class="text-[20px]">photo_camera</mat-icon>
           </button>
@@ -35,7 +35,7 @@
             type="button"
             (click)="onRemoveImage($event)"
             class="p-2 bg-(--color-error) hover:bg-(--color-error-hover) rounded-full text-white transition-colors"
-            title="Eliminar banner"
+            [title]="'imageUpload.removeBanner' | translate"
           >
             <mat-icon class="text-[20px]">close</mat-icon>
           </button>
@@ -76,10 +76,14 @@
         } @else {
           <mat-icon class="text-[48px] text-(--color-text-muted)">image</mat-icon>
           <p class="text-sm text-(--color-text-muted)">
-            <span class="text-(--color-accent) font-medium">Haz clic</span> o arrastra una imagen de
-            banner
+            <span class="text-(--color-accent) font-medium">{{
+              'imageUpload.clickHere' | translate
+            }}</span>
+            {{ 'imageUpload.orDragBanner' | translate }}
           </p>
-          <p class="text-xs text-(--color-text-disabled)">Recomendado: 1500 x 500px</p>
+          <p class="text-xs text-(--color-text-disabled)">
+            {{ 'imageUpload.bannerRecommended' | translate }}
+          </p>
         }
       </div>
     }

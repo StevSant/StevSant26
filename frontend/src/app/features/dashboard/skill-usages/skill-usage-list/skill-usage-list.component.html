@@ -1,19 +1,21 @@
 <div class="space-y-8">
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
     <div>
-      <h1 class="text-2xl font-bold text-[var(--color-text-primary)]">Usos de Habilidades</h1>
-      <p class="text-[var(--color-text-muted)] mt-1">
-        Vincula habilidades con proyectos, experiencias, competencias o eventos
-      </p>
+      <h1 class="text-2xl font-bold text-[var(--color-text-primary)]">
+        {{ 'skillUsages.title' | translate }}
+      </h1>
+      <p class="text-[var(--color-text-muted)] mt-1">{{ 'skillUsages.subtitle' | translate }}</p>
     </div>
     <div class="flex gap-3">
       <button (click)="toggleShowArchived()" class="btn-secondary">
         <mat-icon class="text-[20px]">inventory_2</mat-icon>
-        {{ showArchived() ? 'Ocultar archivados' : 'Ver archivados' }}
+        {{
+          showArchived() ? ('common.hideArchived' | translate) : ('common.showArchived' | translate)
+        }}
       </button>
       <a routerLink="new" class="btn-primary">
         <mat-icon class="text-[20px]">add</mat-icon>
-        Nuevo Uso
+        {{ 'skillUsages.newUse' | translate }}
       </a>
     </div>
   </div>
@@ -26,12 +28,12 @@
         >link</mat-icon
       >
       <h3 class="mt-4 text-lg font-medium text-[var(--color-text-primary)]">
-        No hay usos de habilidades
+        {{ 'skillUsages.empty' | translate }}
       </h3>
-      <p class="mt-2 text-[var(--color-text-muted)]">Vincula habilidades con tus proyectos</p>
+      <p class="mt-2 text-[var(--color-text-muted)]">{{ 'skillUsages.emptyHint' | translate }}</p>
       <a routerLink="new" class="mt-6 btn-primary inline-flex">
         <mat-icon class="text-[20px]">add</mat-icon>
-        Crear vínculo
+        {{ 'skillUsages.createLink' | translate }}
       </a>
     </div>
   } @else {
@@ -52,9 +54,9 @@
 
   <app-confirm-dialog
     #confirmDialog
-    title="Eliminar uso de habilidad"
-    message="¿Estás seguro de que deseas eliminar este vínculo?"
-    confirmText="Eliminar"
+    [title]="'skillUsages.deleteConfirm.title' | translate"
+    [message]="'skillUsages.deleteConfirm.message' | translate"
+    [confirmText]="'common.delete' | translate"
     (confirmed)="deleteItem()"
   />
 </div>

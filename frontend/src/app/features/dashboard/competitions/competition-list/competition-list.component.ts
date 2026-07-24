@@ -71,6 +71,7 @@ export class CompetitionListComponent implements OnInit {
       );
       if (error) throw error;
       this.items.set(data || []);
+      this.clampPage();
       this.buildOrganizerOptions(data || []);
       await this.loadImages(data || []);
     } catch (err) {
@@ -180,6 +181,11 @@ export class CompetitionListComponent implements OnInit {
     this.currentPage.set(page);
   }
 
+  private clampPage(): void {
+    const maxPage = Math.max(1, Math.ceil(this.filteredItems().length / this.pageSize));
+    if (this.currentPage() > maxPage) this.currentPage.set(maxPage);
+  }
+
   onSearchChange(text: string): void {
     this.searchText.set(text);
     this.currentPage.set(1);
@@ -195,14 +201,24 @@ export class CompetitionListComponent implements OnInit {
   }
 
   async drop(event: CdkDragDrop<Competition[]>): Promise<void> {
-    const filtered = this.filteredItems();
-    moveItemInArray(filtered, event.previousIndex, event.currentIndex);
-    const updates = filtered.map((item, index) => ({ id: item.id, position: index }));
+    if (event.previousIndex === event.currentIndex) return;
+    const rendered = this.paginatedItems();
+    const movedItem = rendered[event.previousIndex];
+    const targetItem = rendered[event.currentIndex];
+    if (!movedItem || !targetItem) return;
+    const allItems = [...this.items()];
+    const fromIndex = allItems.findIndex((i) => i.id === movedItem.id);
+    const toIndex = allItems.findIndex((i) => i.id === targetItem.id);
+    if (fromIndex < 0 || toIndex < 0) return;
+    moveItemInArray(allItems, fromIndex, toIndex);
+    allItems.forEach((item, i) => ((item as unknown as { position: number }).position = i));
+    this.items.set(allItems);
+    const updates = allItems.map((item, i) => ({ id: item.id, position: i }));
     try {
       await this.crudService.updatePositions('competitions', updates);
-      await this.loadItems();
     } catch (err) {
       this.logger.error('Error updating positions:', err);
+      await this.loadItems();
     }
   }
 

@@ -22,7 +22,12 @@ export class PaginationComponent {
   /** Emitted when the page changes */
   pageChange = output<number>();
 
-  totalPages = computed(() => Math.max(1, Math.ceil(this.totalItems() / this.pageSize())));
+  totalPages = computed(() => {
+    const size = this.pageSize();
+    const total = this.totalItems();
+    if (size <= 0 || total <= 0) return 1;
+    return Math.max(1, Math.ceil(total / size));
+  });
 
   /** Visible page numbers for pagination buttons */
   visiblePages = computed(() => {

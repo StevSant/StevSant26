@@ -1,10 +1,11 @@
 import { Component, input, output, signal } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
+import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-image-upload-standard',
   standalone: true,
-  imports: [MatIcon],
+  imports: [MatIcon, TranslatePipe],
   templateUrl: './image-upload-standard.component.html',
 })
 export class ImageUploadStandardComponent {

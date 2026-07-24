@@ -55,7 +55,9 @@ export abstract class BaseEntityFormComponent<TEntity, TTranslation> implements 
   existingImages = signal<ExistingImage[]>([]);
 
   // Pending documents to save after entity creation
-  pendingDocuments = signal<{ path: string; url: string; file_name: string; file_type: string; file_size: number }[]>([]);
+  pendingDocuments = signal<
+    { path: string; url: string; file_name: string; file_type: string; file_size: number }[]
+  >([]);
 
   // Existing documents loaded from database
   existingDocuments = signal<ExistingDocument[]>([]);
@@ -88,7 +90,7 @@ export abstract class BaseEntityFormComponent<TEntity, TTranslation> implements 
   abstract buildFormPayload(): Record<string, unknown>;
 
   /** Build the translations payload array */
-  abstract buildTranslationsPayload(): { language: string;[key: string]: string | null }[];
+  abstract buildTranslationsPayload(): { language: string; [key: string]: string | null }[];
 
   /** Validate the form. Return an error message string if invalid, null if valid. */
   abstract validateForm(): string | null;
@@ -138,27 +140,34 @@ export abstract class BaseEntityFormComponent<TEntity, TTranslation> implements 
         const { data, error } = await this.translationData.getByIdWithTranslations<TEntity>(
           this.getTableName(),
           this.getTranslationTableName(),
-          this.currentId
+          this.currentId,
         );
         if (error) throw error;
         if (data) {
           this.initializeFormData(data);
 
           // Load translations
-          const translations = (data as Record<string, unknown>)['translations'] as TTranslation[] | undefined;
+          const translations = (data as Record<string, unknown>)['translations'] as
+            TTranslation[] | undefined;
           if (translations) {
             this.initializeTranslations(translations);
           }
 
           // Load existing images
-          const { data: images } = await this.translationData.getImagesBySource(this.getSourceType(), this.currentId!);
+          const { data: images } = await this.translationData.getImagesBySource(
+            this.getSourceType(),
+            this.currentId!,
+          );
           if (images) {
             this.existingImages.set(images as ExistingImage[]);
           }
 
           // Load existing documents (if entity supports them)
           if (this.supportsDocuments()) {
-            const { data: documents } = await this.translationData.getDocumentsBySource(this.getSourceType(), this.currentId!);
+            const { data: documents } = await this.translationData.getDocumentsBySource(
+              this.getSourceType(),
+              this.currentId!,
+            );
             if (documents) {
               this.existingDocuments.set(documents as ExistingDocument[]);
             }
@@ -174,7 +183,7 @@ export abstract class BaseEntityFormComponent<TEntity, TTranslation> implements 
   }
 
   /** Override in subclass to load extra data before entity (e.g. parent projects) */
-  protected async onBeforeLoadEntity(): Promise<void> { }
+  protected async onBeforeLoadEntity(): Promise<void> {}
 
   /** Override to return true if the entity supports document uploads */
   protected supportsDocuments(): boolean {
@@ -206,7 +215,7 @@ export abstract class BaseEntityFormComponent<TEntity, TTranslation> implements 
           this.getTranslationTableName(),
           this.getForeignKey(),
           basePayload,
-          translationsPayload
+          translationsPayload,
         );
       } else {
         result = await this.translationData.updateWithTranslations(
@@ -215,7 +224,7 @@ export abstract class BaseEntityFormComponent<TEntity, TTranslation> implements 
           this.getForeignKey(),
           this.currentId!,
           basePayload,
-          translationsPayload
+          translationsPayload,
         );
       }
 
@@ -223,6 +232,10 @@ export abstract class BaseEntityFormComponent<TEntity, TTranslation> implements 
 
       const entityId = this.isNew ? (result.data as { id: number })?.id : this.currentId!;
       if (entityId) {
+        // Promote to edit mode immediately so a retry after a failed child save
+        // updates the existing entity instead of creating a duplicate.
+        this.isNew = false;
+        this.currentId = entityId;
         await this.savePendingImages(entityId);
         if (this.supportsDocuments()) {
           await this.savePendingDocuments(entityId);
@@ -305,11 +318,17 @@ export abstract class BaseEntityFormComponent<TEntity, TTranslation> implements 
         this.error.set(this.t.instant('errors.imageSaveFailed'));
       }
     } else {
-      this.pendingImages.update(images => [...images, data]);
+      this.pendingImages.update((images) => [...images, data]);
     }
   }
 
-  async onDocumentUploaded(data: { path: string; url: string; file_name: string; file_type: string; file_size: number }): Promise<void> {
+  async onDocumentUploaded(data: {
+    path: string;
+    url: string;
+    file_name: string;
+    file_type: string;
+    file_size: number;
+  }): Promise<void> {
     if (this.currentId) {
       try {
         const currentDocuments = this.existingDocuments();
@@ -327,7 +346,7 @@ export abstract class BaseEntityFormComponent<TEntity, TTranslation> implements 
         this.error.set(this.t.instant('errors.documentSaveFailed'));
       }
     } else {
-      this.pendingDocuments.update(docs => [...docs, data]);
+      this.pendingDocuments.update((docs) => [...docs, data]);
     }
   }
 
@@ -337,8 +356,8 @@ export abstract class BaseEntityFormComponent<TEntity, TTranslation> implements 
       await this.crud.updatePositions('image', updates);
       // Update local existing images to reflect new order
       const sorted = [...this.existingImages()].sort((a, b) => {
-        const posA = updates.find(u => u.id === a.id)?.position ?? 0;
-        const posB = updates.find(u => u.id === b.id)?.position ?? 0;
+        const posA = updates.find((u) => u.id === a.id)?.position ?? 0;
+        const posB = updates.find((u) => u.id === b.id)?.position ?? 0;
         return posA - posB;
       });
       this.existingImages.set(sorted);
