@@ -69,6 +69,17 @@ const REFERRER_DOMAIN_MAP: Record<string, string> = {
   'glassdoor.com': 'glassdoor.com',
 };
 
+/**
+ * User-agent substrings that identify bots, crawlers and link-preview fetchers.
+ * These generate phantom "sessions" (a single sub-second page view with no
+ * interaction) that pollute visitor metrics, so they are excluded from tracking.
+ */
+const BOT_UA_PATTERN =
+  /bot|crawler|spider|crawling|facebookexternalhit|bingbot|googlebot|slurp|duckduckbot|baiduspider|yandex|sogou|exabot|ia_archiver|semrush|ahrefs|mj12bot|dotbot|petalbot|applebot|headlesschrome|phantomjs|puppeteer|playwright|lighthouse|chrome-lighthouse|whatsapp|telegrambot|twitterbot|discordbot|embedly|preview/i;
+
+/** How long (ms) a visitor's geolocation stays cached before re-fetching (7 days) */
+const GEO_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 /** Duration heartbeat interval in milliseconds (30 seconds) */
 const DURATION_HEARTBEAT_MS = 30_000;
 
@@ -131,10 +142,14 @@ export class AnalyticsTrackingService {
   /** Flag to prevent concurrent session recovery loops */
   private isRecoveringSession = false;
 
+  /** True when the current user-agent is a bot/crawler — tracking is skipped entirely */
+  private isBot = false;
+
   constructor() {
     // Capture referrer source immediately before Angular router strips them
     // Priority: /from/:source path > ?ref= query param > ?utm_source= > previously stored
     if (isPlatformBrowser(this.platformId)) {
+      this.isBot = BOT_UA_PATTERN.test(navigator.userAgent || '');
       try {
         // 1. Check /from/:source path (most reliable — platforms can't strip paths)
         const pathMatch = window.location.pathname.match(/^\/from\/([^/]+)/);
@@ -181,7 +196,7 @@ export class AnalyticsTrackingService {
    * Includes retry with exponential backoff for transient Supabase errors.
    */
   async initSession(referrer?: string): Promise<void> {
-    if (!isPlatformBrowser(this.platformId)) return;
+    if (!isPlatformBrowser(this.platformId) || this.isBot) return;
 
     const visitorHash = this.generateVisitorHash();
 
@@ -198,7 +213,7 @@ export class AnalyticsTrackingService {
     const referrerSource = queryRef || this.extractReferrerSource(rawReferrer);
     this.resolvedReferrerSource = referrerSource;
     const deviceInfo = this.getDeviceInfo();
-    const geo = await this.fetchGeolocation();
+    const geo = await this.fetchGeolocation(visitorHash);
 
     await this.withRetry(async () => {
       const existingSessionId = this.getStoredSessionId();
@@ -274,7 +289,7 @@ export class AnalyticsTrackingService {
    * Includes retry and automatic session recovery if the FK constraint fails.
    */
   async trackPageView(pagePath: string, pageTitle?: string): Promise<void> {
-    if (!isPlatformBrowser(this.platformId) || !this.sessionId) return;
+    if (!isPlatformBrowser(this.platformId) || this.isBot || !this.sessionId) return;
 
     // Update duration of previous page before tracking new one
     await this.updateCurrentPageDuration();
@@ -383,7 +398,7 @@ export class AnalyticsTrackingService {
    * Called once from the portfolio layout component.
    */
   setupPageLifecycleListeners(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
+    if (!isPlatformBrowser(this.platformId) || this.isBot) return;
 
     // visibilitychange fires when user switches tabs, minimizes browser, etc.
     // More reliable than beforeunload on mobile.
@@ -417,7 +432,7 @@ export class AnalyticsTrackingService {
     fileName?: string;
     language?: string;
   }): Promise<void> {
-    if (!isPlatformBrowser(this.platformId)) return;
+    if (!isPlatformBrowser(this.platformId) || this.isBot) return;
 
     try {
       await this.client.client.from('cv_download').insert({
@@ -682,7 +697,11 @@ export class AnalyticsTrackingService {
     if (!referrer) return null;
     try {
       const url = new URL(referrer);
-      const hostname = url.hostname.replace('www.', '');
+      const hostname = url.hostname.replace(/^www\./, '');
+
+      // Drop self-referrals: navigations within our own site are not a traffic
+      // source and would otherwise show up as a top "referrer".
+      if (this.isSelfReferral(hostname)) return null;
 
       // Check if this hostname (or any parent domain) is in our known map
       const mapped = this.mapReferrerDomain(hostname);
@@ -690,6 +709,17 @@ export class AnalyticsTrackingService {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * Check whether a referrer hostname belongs to our own site (self-referral).
+   * Compares against the current origin's host, so it works for the Vercel
+   * domain and any future custom domain without hardcoding.
+   */
+  private isSelfReferral(hostname: string): boolean {
+    if (!isPlatformBrowser(this.platformId)) return false;
+    const ownHost = window.location.hostname.replace(/^www\./, '');
+    return hostname === ownHost || hostname.endsWith('.' + ownHost);
   }
 
   /**
@@ -820,26 +850,68 @@ export class AnalyticsTrackingService {
 
   /**
    * Fetch approximate geolocation from a free IP API.
-   * Fails silently — returns null if the API is unreachable.
+   * Results are cached per visitor in localStorage for GEO_CACHE_TTL_MS so a
+   * returning visitor (same fingerprint) doesn't hit the rate-limited ipapi.co
+   * endpoint on every session. Fails silently — returns null if unreachable.
    */
-  private async fetchGeolocation(): Promise<{
+  private async fetchGeolocation(visitorHash: string): Promise<{
     country: string;
     city: string;
     organization: string | null;
   } | null> {
+    const cacheKey = `analytics_geo_${visitorHash}`;
+
+    const cached = this.readCachedGeolocation(cacheKey);
+    if (cached) return cached;
+
     try {
       const res = await fetch('https://ipapi.co/json/', {
         signal: AbortSignal.timeout(3000),
       });
       if (!res.ok) return null;
       const data = await res.json();
-      return {
+      const geo = {
         country: data.country_name || data.country || null,
         city: data.city || null,
         organization: data.org || null,
       };
+      this.writeCachedGeolocation(cacheKey, geo);
+      return geo;
     } catch {
       return null;
+    }
+  }
+
+  /** Read a still-fresh cached geolocation entry, or null if missing/expired. */
+  private readCachedGeolocation(
+    cacheKey: string,
+  ): { country: string; city: string; organization: string | null } | null {
+    try {
+      const raw = localStorage.getItem(cacheKey);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as {
+        ts: number;
+        geo: { country: string; city: string; organization: string | null };
+      };
+      if (Date.now() - parsed.ts > GEO_CACHE_TTL_MS) {
+        localStorage.removeItem(cacheKey);
+        return null;
+      }
+      return parsed.geo;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Persist a geolocation result with a timestamp for TTL enforcement. */
+  private writeCachedGeolocation(
+    cacheKey: string,
+    geo: { country: string; city: string; organization: string | null },
+  ): void {
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), geo }));
+    } catch {
+      // localStorage may be unavailable (private mode / quota) — ignore
     }
   }
 

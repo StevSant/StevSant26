@@ -31,7 +31,10 @@
     "view": "Ver",
     "empty": "Sin elementos",
     "emptyHint": "Comienza creando tu primer elemento",
-    "dismiss": "Descartar"
+    "dismiss": "Descartar",
+    "retry": "Reintentar",
+    "loadError": "No se pudo cargar este contenido",
+    "loadErrorHint": "Ocurrió un error al cargar. Inténtalo de nuevo."
   },
   "auth": {
     "login": "Iniciar sesión",

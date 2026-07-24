@@ -17,6 +17,7 @@ import { PaginationComponent } from '@shared/components/pagination/pagination.co
 import { LoggerService } from '@core/services/logger.service';
 import { MatIcon } from '@angular/material/icon';
 import { DashboardListSkeletonComponent } from '@shared/components/dashboard-list-skeleton/dashboard-list-skeleton.component';
+import { DashboardListErrorComponent } from '@shared/components/dashboard-list-error/dashboard-list-error.component';
 
 @Component({
   selector: 'app-event-list',
@@ -32,6 +33,7 @@ import { DashboardListSkeletonComponent } from '@shared/components/dashboard-lis
     MatIcon,
     PaginationComponent,
     DashboardListSkeletonComponent,
+    DashboardListErrorComponent,
   ],
   templateUrl: './event-list.component.html',
 })
@@ -44,6 +46,7 @@ export class EventListComponent implements OnInit {
   confirmDialog = viewChild.required<ConfirmDialogComponent>('confirmDialog');
 
   loading = signal(true);
+  error = signal(false);
   showArchived = signal(false);
   items = signal<Event[]>([]);
   itemToDelete: Event | null = null;
@@ -64,6 +67,7 @@ export class EventListComponent implements OnInit {
 
   async loadItems(): Promise<void> {
     this.loading.set(true);
+    this.error.set(false);
     try {
       const { data, error } = await this.translationData.getAllWithTranslations<Event>(
         'event',
@@ -78,6 +82,7 @@ export class EventListComponent implements OnInit {
       await this.loadImages(data || []);
     } catch (err) {
       this.logger.error('Error loading events:', err);
+      this.error.set(true);
     } finally {
       this.loading.set(false);
     }

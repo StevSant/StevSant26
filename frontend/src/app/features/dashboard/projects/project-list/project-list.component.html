@@ -33,6 +33,8 @@
   <!-- Loading State -->
   @if (loading()) {
     <app-dashboard-list-skeleton />
+  } @else if (error()) {
+    <app-dashboard-list-error (retry)="loadItems()" />
   } @else if (filteredItems().length === 0) {
     <!-- Empty State -->
     <div class="card p-16 text-center border-dashed">

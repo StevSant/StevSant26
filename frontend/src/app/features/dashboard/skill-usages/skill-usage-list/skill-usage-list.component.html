@@ -22,6 +22,8 @@
 
   @if (loading()) {
     <app-dashboard-list-skeleton />
+  } @else if (error()) {
+    <app-dashboard-list-error message="skillUsages.loadError" (retry)="loadItems()" />
   } @else if (filteredItems().length === 0) {
     <div class="card p-16 text-center border-dashed">
       <mat-icon class="text-[56px] opacity-40 mx-auto text-[var(--color-text-disabled)]"

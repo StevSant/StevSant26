@@ -10,6 +10,7 @@ import { LoggerService } from '@core/services/logger.service';
 import { CrudService, TranslationDataService } from '@core/services';
 import { MatIcon } from '@angular/material/icon';
 import { DashboardListSkeletonComponent } from '@shared/components/dashboard-list-skeleton/dashboard-list-skeleton.component';
+import { DashboardListErrorComponent } from '@shared/components/dashboard-list-error/dashboard-list-error.component';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
 @Component({
@@ -23,6 +24,7 @@ import { TranslatePipe } from '@shared/pipes/translate.pipe';
     SkillUsageListItemComponent,
     MatIcon,
     DashboardListSkeletonComponent,
+    DashboardListErrorComponent,
     TranslatePipe,
   ],
   templateUrl: './skill-usage-list.component.html',
@@ -35,6 +37,7 @@ export class SkillUsageListComponent implements OnInit {
 
   confirmDialog = viewChild.required<ConfirmDialogComponent>('confirmDialog');
   loading = signal(true);
+  error = signal(false);
   showArchived = signal(false);
   items = signal<SkillUsage[]>([]);
   itemToDelete: SkillUsage | null = null;
@@ -45,12 +48,14 @@ export class SkillUsageListComponent implements OnInit {
 
   async loadItems(): Promise<void> {
     this.loading.set(true);
+    this.error.set(false);
     try {
       const { data, error } =
         await this.translationDataService.getSkillUsagesWithSkills<SkillUsage>();
       if (error) throw error;
       this.items.set(data || []);
     } catch (err) {
+      this.error.set(true);
       this.logger.error('Error loading skill usages:', err);
     } finally {
       this.loading.set(false);

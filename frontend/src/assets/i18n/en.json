@@ -31,7 +31,10 @@
     "view": "View",
     "empty": "No items",
     "emptyHint": "Start by creating your first item",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "retry": "Retry",
+    "loadError": "Couldn't load this content",
+    "loadErrorHint": "Something went wrong while loading. Please try again."
   },
   "auth": {
     "login": "Sign in",
