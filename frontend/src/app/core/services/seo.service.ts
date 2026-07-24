@@ -22,16 +22,15 @@ export class SeoService {
   private platformId = inject(PLATFORM_ID);
 
   private defaultTitle = APP_NAME;
-  private defaultDescription = 'Professional portfolio showcasing projects, skills, and experience.';
+  private defaultDescription =
+    'Professional portfolio showcasing projects, skills, and experience.';
   private siteUrl = environment.siteUrl;
 
   /**
    * Update page title and meta tags for SEO / Open Graph / Twitter Cards
    */
   updateMeta(options: SeoMetaOptions): void {
-    const title = options.title
-      ? `${options.title} | ${this.defaultTitle}`
-      : this.defaultTitle;
+    const title = options.title ? `${options.title} | ${this.defaultTitle}` : this.defaultTitle;
     const description = options.description || this.defaultDescription;
     const url = options.url || this.siteUrl;
 
@@ -66,7 +65,10 @@ export class SeoService {
     }
 
     // Twitter Card
-    this.meta.updateTag({ name: 'twitter:card', content: options.image ? 'summary_large_image' : 'summary' });
+    this.meta.updateTag({
+      name: 'twitter:card',
+      content: options.image ? 'summary_large_image' : 'summary',
+    });
     this.meta.updateTag({ name: 'twitter:title', content: title });
     this.meta.updateTag({ name: 'twitter:description', content: description });
     this.meta.updateTag({ name: 'twitter:url', content: url });
@@ -81,10 +83,12 @@ export class SeoService {
   }
 
   /**
-   * Set canonical URL link tag
+   * Set canonical URL link tag. Runs during SSR/prerender as well as in the
+   * browser so the served HTML always carries a canonical link. Query params
+   * and hash fragments are stripped to avoid duplicate-content signals.
    */
   private setCanonicalUrl(url: string): void {
-    if (!isPlatformBrowser(this.platformId)) return;
+    const canonicalUrl = url.split('#')[0].split('?')[0];
 
     let link: HTMLLinkElement | null = this.document.querySelector('link[rel="canonical"]');
     if (!link) {
@@ -92,7 +96,7 @@ export class SeoService {
       link.setAttribute('rel', 'canonical');
       this.document.head.appendChild(link);
     }
-    link.setAttribute('href', url);
+    link.setAttribute('href', canonicalUrl);
   }
 
   /**
@@ -110,7 +114,9 @@ export class SeoService {
     if (!isPlatformBrowser(this.platformId)) return;
 
     // Remove existing JSON-LD scripts
-    const existing = this.document.querySelectorAll('script[type="application/ld+json"].seo-jsonld');
+    const existing = this.document.querySelectorAll(
+      'script[type="application/ld+json"].seo-jsonld',
+    );
     existing.forEach((el) => el.remove());
 
     const schemas = Array.isArray(schema) ? schema : [schema];
@@ -226,7 +232,9 @@ export class SeoService {
    */
   private removeJsonLd(): void {
     if (!isPlatformBrowser(this.platformId)) return;
-    const existing = this.document.querySelectorAll('script[type="application/ld+json"].seo-jsonld');
+    const existing = this.document.querySelectorAll(
+      'script[type="application/ld+json"].seo-jsonld',
+    );
     existing.forEach((el) => el.remove());
   }
 }

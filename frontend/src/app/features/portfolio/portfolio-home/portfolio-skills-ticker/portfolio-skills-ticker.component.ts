@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
+import { ImgFallbackDirective } from '@shared/directives/img-fallback.directive';
 import { MatIcon } from '@angular/material/icon';
 import {
   PortfolioDataService,
@@ -14,7 +15,14 @@ import { getSkillFallbackIcon } from '@shared/utils/skill-icons';
 @Component({
   selector: 'app-portfolio-skills-ticker',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslatePipe, ScrollRevealDirective, MatIcon],
+  imports: [
+    CommonModule,
+    RouterModule,
+    TranslatePipe,
+    ScrollRevealDirective,
+    ImgFallbackDirective,
+    MatIcon,
+  ],
   templateUrl: './portfolio-skills-ticker.component.html',
 })
 export class PortfolioSkillsTickerComponent {

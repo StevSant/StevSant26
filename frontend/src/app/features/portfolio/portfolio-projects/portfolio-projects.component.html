@@ -105,6 +105,9 @@
                             @if (data.getSkillIconUrl(usage)) {
                               <img
                                 [src]="data.getSkillIconUrl(usage)"
+                                appImgFallback
+                                alt=""
+                                aria-hidden="true"
                                 class="w-3.5 h-3.5 object-contain"
                               />
                             }

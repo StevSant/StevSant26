@@ -11,6 +11,7 @@ import {
   FilterOptionGroup,
 } from '@shared/components/portfolio-filter/portfolio-filter.component';
 import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
+import { ImgFallbackDirective } from '@shared/directives/img-fallback.directive';
 import { MatIcon } from '@angular/material/icon';
 import { ProgressiveImageComponent } from '@shared/components/progressive-image/progressive-image.component';
 import { PortfolioGridSkeletonComponent } from '@shared/components/portfolio-grid-skeleton/portfolio-grid-skeleton.component';
@@ -25,6 +26,7 @@ import { PortfolioGridSkeletonComponent } from '@shared/components/portfolio-gri
     TranslatePipe,
     PortfolioFilterComponent,
     ScrollRevealDirective,
+    ImgFallbackDirective,
     MatIcon,
     ProgressiveImageComponent,
     PortfolioGridSkeletonComponent,

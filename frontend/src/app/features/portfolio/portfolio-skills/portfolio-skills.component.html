@@ -54,6 +54,7 @@
                       @if (data.getSkillIcon(skill)) {
                         <img
                           [src]="data.getSkillIcon(skill)"
+                          appImgFallback
                           [alt]="data.getEntityTranslation(skill, 'name')"
                           class="w-8 h-8 object-contain"
                         />
@@ -61,6 +62,7 @@
                         @if (fallback.type === 'url') {
                           <img
                             [src]="fallback.value"
+                            appImgFallback
                             [alt]="data.getEntityTranslation(skill, 'name')"
                             class="w-8 h-8 object-contain"
                           />
@@ -149,6 +151,7 @@
                           @if (data.getSkillIcon(skill)) {
                             <img
                               [src]="data.getSkillIcon(skill)"
+                              appImgFallback
                               [alt]="data.getEntityTranslation(skill, 'name')"
                               class="w-5 h-5 object-contain"
                             />
@@ -156,6 +159,7 @@
                             @if (fallback.type === 'url') {
                               <img
                                 [src]="fallback.value"
+                                appImgFallback
                                 [alt]="data.getEntityTranslation(skill, 'name')"
                                 class="w-5 h-5 object-contain"
                               />

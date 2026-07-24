@@ -23,6 +23,7 @@ import {
   FilterOption,
 } from '@shared/components/portfolio-filter/portfolio-filter.component';
 import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
+import { ImgFallbackDirective } from '@shared/directives/img-fallback.directive';
 import { MatIcon } from '@angular/material/icon';
 import { getSkillFallbackIcon } from '@shared/utils/skill-icons';
 import { PortfolioSkillsSkeletonComponent } from '@shared/components/portfolio-skills-skeleton/portfolio-skills-skeleton.component';
@@ -35,6 +36,7 @@ import { PortfolioSkillsSkeletonComponent } from '@shared/components/portfolio-s
     TranslatePipe,
     PortfolioFilterComponent,
     ScrollRevealDirective,
+    ImgFallbackDirective,
     MatIcon,
     PortfolioSkillsSkeletonComponent,
   ],
