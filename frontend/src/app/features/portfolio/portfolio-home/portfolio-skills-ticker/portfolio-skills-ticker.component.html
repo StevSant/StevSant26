@@ -26,6 +26,10 @@
               @for (skill of category.skills.slice(0, 6); track skill.id) {
                 <span
                   class="skill-chip px-2 py-0.5 text-xs rounded-full bg-(--color-bg-tertiary) text-(--color-text-secondary) border border-(--color-border-primary) inline-flex items-center gap-1"
+                  appTrackInterest
+                  [trackType]="'skill'"
+                  [trackKey]="'' + skill.id"
+                  [trackLabel]="data.getEntityTranslation(skill, 'name')"
                 >
                   @if (skill.icon_url) {
                     <img
@@ -70,6 +74,10 @@
             @for (skill of allSkills(); track skill.id) {
               <span
                 class="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-full bg-(--color-bg-secondary) text-(--color-text-secondary) border border-(--color-card-border) whitespace-nowrap"
+                appTrackInterest
+                [trackType]="'skill'"
+                [trackKey]="'' + skill.id"
+                [trackLabel]="data.getEntityTranslation(skill, 'name')"
               >
                 @if (skill.icon_url) {
                   <img
@@ -99,6 +107,7 @@
             @for (skill of allSkills(); track $index) {
               <span
                 class="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-full bg-(--color-bg-secondary) text-(--color-text-secondary) border border-(--color-card-border) whitespace-nowrap"
+                aria-hidden="true"
               >
                 @if (skill.icon_url) {
                   <img

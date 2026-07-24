@@ -4,6 +4,18 @@ export const ACTIVE_VISITOR_THRESHOLD_MS = 5 * 60 * 1000; // 5 minutes
 /** Polling interval (ms) for active visitor count when Realtime is unavailable */
 export const ACTIVE_VISITOR_POLL_INTERVAL_MS = 30 * 1000; // 30 seconds
 
+/** Ignore interest engagements shorter than this (noise filter) */
+export const INTEREST_MIN_ENGAGEMENT_MS = 500;
+
+/** How often (ms) to flush batched element engagement deltas */
+export const INTEREST_FLUSH_INTERVAL_MS = 8_000;
+
+/** Cap each replay step duration in the journey player (ms) */
+export const JOURNEY_REPLAY_STEP_CAP_MS = 3_000;
+
+/** Minimum replay step duration so fast pages remain visible (ms) */
+export const JOURNEY_REPLAY_STEP_MIN_MS = 800;
+
 /** Number of page views in the spike window to trigger a traffic spike alert */
 export const TRAFFIC_SPIKE_THRESHOLD = 5;
 

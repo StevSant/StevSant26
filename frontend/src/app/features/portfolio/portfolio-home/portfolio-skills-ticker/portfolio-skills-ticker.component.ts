@@ -4,6 +4,7 @@ import { RouterModule } from '@angular/router';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
 import { ImgFallbackDirective } from '@shared/directives/img-fallback.directive';
+import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
 import { MatIcon } from '@angular/material/icon';
 import {
   PortfolioDataService,
@@ -21,6 +22,7 @@ import { getSkillFallbackIcon } from '@shared/utils/skill-icons';
     TranslatePipe,
     ScrollRevealDirective,
     ImgFallbackDirective,
+    TrackInterestDirective,
     MatIcon,
   ],
   templateUrl: './portfolio-skills-ticker.component.html',

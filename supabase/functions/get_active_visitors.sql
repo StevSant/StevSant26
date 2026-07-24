@@ -3,8 +3,10 @@ RETURNS json
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
   SELECT COALESCE(json_agg(json_build_object(
+    'session_id', vs.id,
     'visitor_hash', visitor_hash,
     'last_seen_at', last_seen_at,
     'started_at', started_at,

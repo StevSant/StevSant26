@@ -10,11 +10,7 @@ import {
   AfterViewInit,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import {
-  PortfolioDataService,
-  SkillCategoryWithSkills,
-  SkillWithLevel,
-} from '../services/portfolio-data.service';
+import { PortfolioDataService, SkillWithLevel } from '../services/portfolio-data.service';
 import { SeoService } from '@core/services/seo.service';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { TranslateService } from '@core/services/translate.service';
@@ -24,6 +20,7 @@ import {
 } from '@shared/components/portfolio-filter/portfolio-filter.component';
 import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
 import { ImgFallbackDirective } from '@shared/directives/img-fallback.directive';
+import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
 import { MatIcon } from '@angular/material/icon';
 import { getSkillFallbackIcon } from '@shared/utils/skill-icons';
 import { PortfolioSkillsSkeletonComponent } from '@shared/components/portfolio-skills-skeleton/portfolio-skills-skeleton.component';
@@ -37,6 +34,7 @@ import { PortfolioSkillsSkeletonComponent } from '@shared/components/portfolio-s
     PortfolioFilterComponent,
     ScrollRevealDirective,
     ImgFallbackDirective,
+    TrackInterestDirective,
     MatIcon,
     PortfolioSkillsSkeletonComponent,
   ],

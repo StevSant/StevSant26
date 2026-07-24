@@ -224,6 +224,13 @@ const dashboardChildren: Routes = [
         (m) => m.AnalyticsComponent,
       ),
   },
+  {
+    path: 'analytics/visitors/:visitorHash',
+    loadComponent: () =>
+      import('./features/dashboard/analytics/analytics-visitor-detail/analytics-visitor-detail.component').then(
+        (m) => m.AnalyticsVisitorDetailComponent,
+      ),
+  },
 ];
 
 const devRoutes: Routes = [

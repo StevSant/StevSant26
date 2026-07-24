@@ -924,6 +924,32 @@
       "none": "No active visitors right now",
       "ago": "ago"
     },
+    "visitorDetail": {
+      "back": "Back to analytics",
+      "loading": "Loading visitor…",
+      "notFound": "Visitor not found",
+      "live": "Live",
+      "nowOn": "Now on",
+      "replay": "Replay journey",
+      "stopReplay": "Stop",
+      "interests": "Interest profile",
+      "interestsHint": "What they hovered, viewed, and clicked — ranked by attention",
+      "noInterests": "No element interest data yet for this visitor",
+      "journey": "Page journey",
+      "journeyHint": "Ordered pages they visited across sessions",
+      "noJourney": "No page views recorded",
+      "open": "Open visitor detail",
+      "hover": "Hover",
+      "visible": "Visible",
+      "clicks": "clicks",
+      "type": {
+        "project": "Projects",
+        "skill": "Skills",
+        "experience": "Experience",
+        "education": "Education",
+        "cta": "CTAs"
+      }
+    },
     "insights": {
       "bounceRate": "Bounce Rate",
       "dailyBounce": "Daily bounce",

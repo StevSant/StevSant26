@@ -2,6 +2,7 @@ import { Component, output, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
+import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
 import { PortfolioDataService } from '../../services/portfolio-data.service';
 import { AnalyticsTrackingService } from '@core/services/analytics-tracking.service';
 import { Document } from '@core/models';
@@ -10,7 +11,7 @@ import { downloadFile } from '@shared/utils/download-file.util';
 @Component({
   selector: 'app-portfolio-mobile-menu',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslatePipe],
+  imports: [CommonModule, RouterModule, TranslatePipe, TrackInterestDirective],
   templateUrl: './portfolio-mobile-menu.component.html',
 })
 export class PortfolioMobileMenuComponent {

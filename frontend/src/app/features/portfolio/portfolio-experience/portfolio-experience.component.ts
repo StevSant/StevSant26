@@ -10,6 +10,7 @@ import {
   FilterOption,
 } from '@shared/components/portfolio-filter/portfolio-filter.component';
 import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
+import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
 import { Experience } from '@core/models';
 import { MatIcon } from '@angular/material/icon';
 import { PortfolioTimelineSkeletonComponent } from '@shared/components/portfolio-timeline-skeleton/portfolio-timeline-skeleton.component';
@@ -23,6 +24,7 @@ import { PortfolioTimelineSkeletonComponent } from '@shared/components/portfolio
     TranslatePipe,
     PortfolioFilterComponent,
     ScrollRevealDirective,
+    TrackInterestDirective,
     MatIcon,
     PortfolioTimelineSkeletonComponent,
   ],

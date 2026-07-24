@@ -30,9 +30,11 @@
     </div>
   } @else {
     <div class="divide-y divide-(--color-border-primary) max-h-80 overflow-y-auto">
-      @for (v of visitors(); track v.visitor_hash) {
-        <div
-          class="px-5 py-3 flex items-center gap-3 hover:bg-(--color-bg-primary)/50 transition-colors"
+      @for (v of visitors(); track v.session_id || v.visitor_hash) {
+        <button
+          type="button"
+          (click)="selectVisitor(v)"
+          class="w-full text-left px-5 py-3 flex items-center gap-3 hover:bg-(--color-bg-primary)/50 transition-colors cursor-pointer"
         >
           <!-- Device icon -->
           <div class="p-1.5 rounded-lg bg-(--color-accent)/10 shrink-0">
@@ -86,7 +88,8 @@
               {{ timeAgo(v.last_seen_at) }} {{ 'analytics.activeVisitors.ago' | translate }}
             </p>
           </div>
-        </div>
+          <mat-icon class="text-[18px] text-(--color-text-muted) shrink-0">chevron_right</mat-icon>
+        </button>
       }
     </div>
   }

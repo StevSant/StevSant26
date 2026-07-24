@@ -112,6 +112,10 @@
           </a>
           <a
             routerLink="contact"
+            appTrackInterest
+            [trackType]="'cta'"
+            trackKey="contact"
+            trackLabel="Contact"
             class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-(--color-divider) text-(--color-text-secondary) text-sm font-medium tracking-wide hover:border-(--color-accent) hover:text-(--color-accent) transition-all"
           >
             {{ 'portfolio.home.getInTouch' | translate }}
@@ -121,6 +125,10 @@
               <button
                 type="button"
                 (click)="toggleCvMenu()"
+                appTrackInterest
+                [trackType]="'cta'"
+                trackKey="cv"
+                trackLabel="CV"
                 class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-(--color-divider) text-(--color-text-secondary) text-sm font-medium tracking-wide hover:border-(--color-accent) hover:text-(--color-accent) transition-all"
               >
                 <mat-icon class="text-[16px]">download</mat-icon>

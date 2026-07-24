@@ -106,6 +106,10 @@
         <a
           routerLink="contact"
           (click)="closeAllMenus.emit()"
+          appTrackInterest
+          [trackType]="'cta'"
+          trackKey="contact"
+          trackLabel="Contact"
           class="flex items-center gap-3 px-4 py-2.5 text-sm text-(--color-text-primary) hover:bg-(--color-bg-tertiary) transition-colors"
         >
           <svg
@@ -137,6 +141,10 @@
         type="button"
         (click)="toggleCvMenu.emit()"
         [attr.aria-expanded]="cvMenuOpen()"
+        appTrackInterest
+        [trackType]="'cta'"
+        trackKey="cv"
+        trackLabel="CV"
         aria-haspopup="true"
         class="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-(--color-accent) hover:bg-(--color-bg-tertiary) transition-colors"
       >

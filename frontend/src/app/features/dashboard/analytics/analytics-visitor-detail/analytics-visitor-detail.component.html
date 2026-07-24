@@ -1,0 +1,279 @@
+<div class="space-y-6">
+  <!-- Back + header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div class="min-w-0">
+      <button
+        type="button"
+        (click)="goBack()"
+        class="inline-flex items-center gap-1 text-sm text-(--color-text-muted) hover:text-(--color-accent) transition-colors mb-3"
+      >
+        <mat-icon class="text-[18px]">arrow_back</mat-icon>
+        {{ 'analytics.visitorDetail.back' | translate }}
+      </button>
+
+      @if (loading()) {
+        <div class="flex items-center gap-2 text-(--color-text-muted)">
+          <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-(--color-accent)"></div>
+          {{ 'analytics.visitorDetail.loading' | translate }}
+        </div>
+      } @else if (notFound()) {
+        <h2 class="text-xl font-bold text-(--color-text-primary)">
+          {{ 'analytics.visitorDetail.notFound' | translate }}
+        </h2>
+      } @else if (detail(); as v) {
+        <div class="flex flex-wrap items-center gap-2">
+          @if (v.country && getCountryFlagEmoji(v.country)) {
+            <span class="text-xl">{{ getCountryFlagEmoji(v.country) }}</span>
+          }
+          <h2 class="text-xl font-bold text-(--color-text-primary)">
+            {{ v.city ? v.city + ', ' : ''
+            }}{{ v.country || ('analytics.unknownLocation' | translate) }}
+          </h2>
+          @if (v.is_active) {
+            <span
+              class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400"
+            >
+              <span class="relative flex size-2">
+                <span
+                  class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"
+                ></span>
+                <span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
+              </span>
+              {{ 'analytics.visitorDetail.live' | translate }}
+            </span>
+          }
+          @if (v.is_potential_recruiter) {
+            <span
+              class="inline-flex items-center rounded-full bg-purple-100 dark:bg-purple-900/30 px-2 py-0.5 text-xs font-medium text-purple-700 dark:text-purple-400"
+            >
+              {{ 'analytics.recruiter' | translate }}
+            </span>
+          }
+        </div>
+        <p class="text-sm text-(--color-text-muted) mt-1">
+          @if (v.organization) {
+            <span class="text-blue-600 dark:text-blue-400">{{ v.organization }}</span>
+            <span class="mx-1">·</span>
+          }
+          {{ v.browser || ('analytics.unknown' | translate) }}
+          · {{ v.os || ('analytics.unknown' | translate) }} ·
+          {{ v.device_type || ('analytics.unknown' | translate) }}
+        </p>
+        @if (v.is_active && v.current_page) {
+          <p class="text-sm text-(--color-accent) mt-1">
+            {{ 'analytics.visitorDetail.nowOn' | translate }}:
+            <span class="font-medium">{{ formatPagePath(v.current_page) }}</span>
+          </p>
+        }
+      }
+    </div>
+
+    @if (detail() && journeyPages().length > 0) {
+      <div class="flex items-center gap-2 shrink-0">
+        @if (!replaying()) {
+          <button
+            type="button"
+            (click)="startReplay()"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-(--color-accent) text-(--btn-primary-text) text-sm font-medium hover:opacity-90 transition-opacity"
+          >
+            <mat-icon class="text-[18px]">play_arrow</mat-icon>
+            {{ 'analytics.visitorDetail.replay' | translate }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            (click)="stopReplay()"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-(--color-border-primary) text-(--color-text-primary) text-sm font-medium hover:bg-(--color-bg-secondary) transition-colors"
+          >
+            <mat-icon class="text-[18px]">stop</mat-icon>
+            {{ 'analytics.visitorDetail.stopReplay' | translate }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (!loading() && detail(); as v) {
+    <!-- Stats strip -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div
+        class="bg-(--color-bg-secondary) rounded-lg border border-(--color-border-primary) px-4 py-3"
+      >
+        <p class="text-xs text-(--color-text-muted)">{{ 'analytics.sessions' | translate }}</p>
+        <p class="text-lg font-semibold text-(--color-text-primary)">{{ v.total_sessions }}</p>
+      </div>
+      <div
+        class="bg-(--color-bg-secondary) rounded-lg border border-(--color-border-primary) px-4 py-3"
+      >
+        <p class="text-xs text-(--color-text-muted)">{{ 'analytics.views' | translate }}</p>
+        <p class="text-lg font-semibold text-(--color-text-primary)">{{ v.total_page_views }}</p>
+      </div>
+      <div
+        class="bg-(--color-bg-secondary) rounded-lg border border-(--color-border-primary) px-4 py-3"
+      >
+        <p class="text-xs text-(--color-text-muted)">{{ 'analytics.avgDuration' | translate }}</p>
+        <p class="text-lg font-semibold text-(--color-text-primary)">
+          {{ formatDuration(v.avg_session_duration) }}
+        </p>
+      </div>
+      <div
+        class="bg-(--color-bg-secondary) rounded-lg border border-(--color-border-primary) px-4 py-3"
+      >
+        <p class="text-xs text-(--color-text-muted)">{{ 'analytics.lastVisit' | translate }}</p>
+        <p class="text-lg font-semibold text-(--color-text-primary)">
+          {{ v.last_visit ? (v.last_visit | date: 'short') : '—' }}
+        </p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Interest profile -->
+      <section
+        class="bg-(--color-bg-secondary) rounded-xl border border-(--color-border-primary) overflow-hidden"
+      >
+        <div class="px-5 py-3 border-b border-(--color-border-primary)">
+          <h3 class="text-sm font-semibold text-(--color-text-primary)">
+            {{ 'analytics.visitorDetail.interests' | translate }}
+          </h3>
+          <p class="text-xs text-(--color-text-muted) mt-0.5">
+            {{ 'analytics.visitorDetail.interestsHint' | translate }}
+          </p>
+        </div>
+        <div class="p-4 max-h-[28rem] overflow-y-auto">
+          @if ((v.interests ?? []).length === 0) {
+            <p class="text-sm text-(--color-text-muted) text-center py-8">
+              {{ 'analytics.visitorDetail.noInterests' | translate }}
+            </p>
+          } @else {
+            @for (group of interestsByType(); track group.type) {
+              <div class="mb-4 last:mb-0">
+                <div
+                  class="flex items-center gap-1.5 mb-2 text-xs font-medium uppercase tracking-wider text-(--color-text-muted)"
+                >
+                  <mat-icon class="text-[14px]">{{ interestTypeIcon(group.type) }}</mat-icon>
+                  {{ 'analytics.visitorDetail.type.' + group.type | translate }}
+                </div>
+                <div class="space-y-2">
+                  @for (item of group.items; track item.element_type + ':' + item.element_key) {
+                    <div
+                      class="flex items-center justify-between gap-3 rounded-lg bg-(--color-bg-primary)/50 px-3 py-2"
+                    >
+                      <div class="min-w-0">
+                        <p class="text-sm font-medium text-(--color-text-primary) truncate">
+                          {{ item.element_label || item.element_key }}
+                        </p>
+                        <p class="text-[11px] text-(--color-text-muted)">
+                          {{ 'analytics.visitorDetail.hover' | translate }}:
+                          {{ formatMs(item.hover_ms) }}
+                          · {{ 'analytics.visitorDetail.visible' | translate }}:
+                          {{ formatMs(item.visible_ms) }}
+                          @if (item.click_count > 0) {
+                            · {{ item.click_count }}
+                            {{ 'analytics.visitorDetail.clicks' | translate }}
+                          }
+                        </p>
+                      </div>
+                      <span class="text-xs font-semibold text-(--color-accent) shrink-0">
+                        {{ formatMs(item.total_ms) }}
+                      </span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          }
+        </div>
+      </section>
+
+      <!-- Journey timeline -->
+      <section
+        class="bg-(--color-bg-secondary) rounded-xl border border-(--color-border-primary) overflow-hidden"
+      >
+        <div class="px-5 py-3 border-b border-(--color-border-primary)">
+          <h3 class="text-sm font-semibold text-(--color-text-primary)">
+            {{ 'analytics.visitorDetail.journey' | translate }}
+          </h3>
+          <p class="text-xs text-(--color-text-muted) mt-0.5">
+            {{ 'analytics.visitorDetail.journeyHint' | translate }}
+          </p>
+        </div>
+        <div class="p-4 max-h-[28rem] overflow-y-auto">
+          @if (journeyPages().length === 0) {
+            <p class="text-sm text-(--color-text-muted) text-center py-8">
+              {{ 'analytics.visitorDetail.noJourney' | translate }}
+            </p>
+          } @else {
+            <ol class="relative border-l border-(--color-border-primary) ml-2 space-y-3">
+              @for (page of journeyPages(); track $index; let i = $index) {
+                <li
+                  class="ml-4 pl-1 transition-colors rounded-md"
+                  [class.bg-emerald-500/10]="replaying() && replayIndex() === i"
+                  [class.ring-1]="replaying() && replayIndex() === i"
+                  [class.ring-emerald-500/40]="replaying() && replayIndex() === i"
+                >
+                  <span
+                    class="absolute -left-1.5 mt-1.5 size-3 rounded-full border border-(--color-bg-secondary)"
+                    [class.bg-emerald-500]="replaying() && replayIndex() === i"
+                    [class.bg-(--color-accent)]="!(replaying() && replayIndex() === i)"
+                  ></span>
+                  <button
+                    type="button"
+                    (click)="openPortfolioPage(page.page_path)"
+                    class="text-left w-full hover:opacity-80 transition-opacity"
+                  >
+                    <p class="text-sm font-medium text-(--color-text-primary)">
+                      {{ formatPagePath(page.page_path) }}
+                    </p>
+                    <p class="text-[11px] text-(--color-text-muted)">
+                      {{ page.created_at | date: 'short' }}
+                      · {{ formatDuration(page.duration_seconds) }}
+                    </p>
+                  </button>
+                </li>
+              }
+            </ol>
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- Sessions -->
+    <section
+      class="bg-(--color-bg-secondary) rounded-xl border border-(--color-border-primary) overflow-hidden"
+    >
+      <div class="px-5 py-3 border-b border-(--color-border-primary)">
+        <h3 class="text-sm font-semibold text-(--color-text-primary)">
+          {{ 'analytics.visitHistory' | translate }}
+        </h3>
+      </div>
+      <div class="divide-y divide-(--color-border-primary)">
+        @for (session of v.session_history ?? []; track session.id) {
+          <div class="px-5 py-3">
+            <div class="flex flex-wrap items-center gap-2 text-sm">
+              <mat-icon class="text-[16px] text-(--color-text-muted)">{{
+                getDeviceIcon(session.session_device_type || v.device_type || 'unknown')
+              }}</mat-icon>
+              <span class="font-medium text-(--color-text-primary)">
+                {{ session.started_at | date: 'medium' }}
+              </span>
+              @if (isSessionActive(session)) {
+                <span class="text-xs text-emerald-600 dark:text-emerald-400">
+                  {{ 'analytics.activeNow' | translate }}
+                </span>
+              }
+              @if (session.referrer_source) {
+                <span class="text-xs text-(--color-text-muted)">
+                  {{ 'analytics.source' | translate }}: {{ session.referrer_source }}
+                </span>
+              }
+              <span class="text-xs text-(--color-text-muted) ml-auto">
+                {{ session.session_page_views }} {{ 'analytics.pages' | translate }} ·
+                {{ formatDuration(session.session_duration) }}
+              </span>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>

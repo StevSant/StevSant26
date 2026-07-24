@@ -117,6 +117,10 @@
       routerLink="contact"
       (click)="closeMobileMenu.emit()"
       routerLinkActive="mobile-nav-active"
+      appTrackInterest
+      [trackType]="'cta'"
+      trackKey="contact"
+      trackLabel="Contact"
       class="mobile-nav-link"
     >
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -171,6 +175,10 @@
                 type="button"
                 [disabled]="downloading()"
                 (click)="downloadCv(cv); closeMobileMenu.emit()"
+                appTrackInterest
+                [trackType]="'cta'"
+                trackKey="cv"
+                trackLabel="CV"
                 class="p-1.5 rounded-md text-(--color-text-muted) hover:text-(--color-accent) transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

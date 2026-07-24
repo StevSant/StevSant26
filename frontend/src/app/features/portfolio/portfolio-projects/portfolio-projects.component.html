@@ -35,6 +35,10 @@
               <div
                 appScrollReveal
                 [revealDelay]="i * 100"
+                appTrackInterest
+                [trackType]="'project'"
+                [trackKey]="'' + project.id"
+                [trackLabel]="data.getEntityTranslation(project, 'title')"
                 class="group bg-(--color-bg-secondary) rounded-xl overflow-hidden border border-(--color-card-border) hover:border-(--color-accent)/30 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 flex flex-col shadow-sm"
               >
                 <!-- Image -->

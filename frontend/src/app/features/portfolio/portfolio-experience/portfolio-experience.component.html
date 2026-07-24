@@ -39,6 +39,10 @@
                 appScrollReveal
                 [revealVariant]="i % 2 === 0 ? 'slide-left' : 'slide-right'"
                 [revealDelay]="i * 120"
+                appTrackInterest
+                [trackType]="'experience'"
+                [trackKey]="'' + exp.id"
+                [trackLabel]="data.getEntityTranslation(exp, 'role')"
                 class="relative mb-12 md:mb-16"
               >
                 <!-- Date label on the timeline (centered on md+, left-aligned on mobile) -->

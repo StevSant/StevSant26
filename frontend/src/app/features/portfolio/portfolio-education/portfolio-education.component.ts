@@ -6,6 +6,7 @@ import { SeoService } from '@core/services/seo.service';
 import { TranslateService } from '@core/services/translate.service';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
+import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
 import { Education, EducationType } from '@core/models';
 import { MatIcon } from '@angular/material/icon';
 import { PortfolioTimelineSkeletonComponent } from '@shared/components/portfolio-timeline-skeleton/portfolio-timeline-skeleton.component';
@@ -23,6 +24,7 @@ interface EducationGroup {
     RouterModule,
     TranslatePipe,
     ScrollRevealDirective,
+    TrackInterestDirective,
     MatIcon,
     PortfolioTimelineSkeletonComponent,
   ],

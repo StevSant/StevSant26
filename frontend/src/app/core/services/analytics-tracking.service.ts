@@ -2,6 +2,8 @@ import { Injectable, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { SupabaseClientService } from './supabase-client.service';
 import { environment } from '../../../environments/environment';
+import { ElementEngagementDelta } from '../models/entities/analytics.model';
+import { INTEREST_FLUSH_INTERVAL_MS } from '@shared/config/analytics.config';
 
 /** Recruiter-indicative referrer domains or sources */
 const RECRUITER_REFERRERS = [
@@ -77,6 +79,13 @@ const REFERRER_DOMAIN_MAP: Record<string, string> = {
 const BOT_UA_PATTERN =
   /bot|crawler|spider|crawling|facebookexternalhit|bingbot|googlebot|slurp|duckduckbot|baiduspider|yandex|sogou|exabot|ia_archiver|semrush|ahrefs|mj12bot|dotbot|petalbot|applebot|headlesschrome|phantomjs|puppeteer|playwright|lighthouse|chrome-lighthouse|whatsapp|telegrambot|twitterbot|discordbot|embedly|preview/i;
 
+/**
+ * Infrastructure providers commonly used by crawlers that impersonate regular
+ * browsers. These bots cannot be identified reliably from their user agent.
+ */
+const DATACENTER_ORG_PATTERN =
+  /microsoft|azure|amazon|aws|google cloud|gcp|digitalocean|hetzner|ovh|linode|vultr|cloudflare|alibaba|tencent|oracle|scaleway|leaseweb|m247|datacamp|hosting|colocation/i;
+
 /** How long (ms) a visitor's geolocation stays cached before re-fetching (7 days) */
 const GEO_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -144,6 +153,10 @@ export class AnalyticsTrackingService {
 
   /** True when the current user-agent is a bot/crawler — tracking is skipped entirely */
   private isBot = false;
+
+  /** Batched element engagement deltas awaiting flush */
+  private engagementQueue = new Map<string, ElementEngagementDelta>();
+  private engagementFlushInterval: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
     // Capture referrer source immediately before Angular router strips them
@@ -214,6 +227,11 @@ export class AnalyticsTrackingService {
     this.resolvedReferrerSource = referrerSource;
     const deviceInfo = this.getDeviceInfo();
     const geo = await this.fetchGeolocation(visitorHash);
+
+    if (geo?.organization && DATACENTER_ORG_PATTERN.test(geo.organization)) {
+      this.isBot = true;
+      return;
+    }
 
     await this.withRetry(async () => {
       const existingSessionId = this.getStoredSessionId();
@@ -407,6 +425,7 @@ export class AnalyticsTrackingService {
         // Treat a hidden tab as idle: flush what we have, then stop counting
         // so background time is not added to the page duration.
         this.enterIdle();
+        this.flushElementEngagementsKeepalive();
       } else if (document.visibilityState === 'visible') {
         // Resume: discount the hidden period, restart heartbeat, reset the timer.
         this.resumeFromIdle();
@@ -417,6 +436,7 @@ export class AnalyticsTrackingService {
     // pagehide is the last reliable event before a page is discarded (iOS Safari)
     window.addEventListener('pagehide', () => {
       this.flushCurrentDuration();
+      this.flushElementEngagementsKeepalive();
     });
 
     // Start idle detection
@@ -443,6 +463,124 @@ export class AnalyticsTrackingService {
       });
     } catch {
       // Silently fail — analytics should never break the portfolio
+    }
+  }
+
+  /**
+   * Queue an element interest delta (hover / visible / click). Flushed in batches.
+   */
+  trackElementEngagement(delta: ElementEngagementDelta): void {
+    if (!isPlatformBrowser(this.platformId) || this.isBot || !this.sessionId) return;
+
+    const pagePath = this.normalizePagePath(delta.pagePath || this.currentPagePath || '/');
+    const key = `${pagePath}|${delta.elementType}|${delta.elementKey}`;
+    const existing = this.engagementQueue.get(key);
+
+    if (existing) {
+      existing.hoverMs += delta.hoverMs;
+      existing.visibleMs += delta.visibleMs;
+      existing.clickCount += delta.clickCount;
+      if (delta.elementLabel) existing.elementLabel = delta.elementLabel;
+    } else {
+      this.engagementQueue.set(key, {
+        pagePath,
+        elementType: delta.elementType,
+        elementKey: delta.elementKey,
+        elementLabel: delta.elementLabel ?? null,
+        hoverMs: delta.hoverMs,
+        visibleMs: delta.visibleMs,
+        clickCount: delta.clickCount,
+      });
+    }
+
+    this.ensureEngagementFlushLoop();
+  }
+
+  /** Force-flush queued engagements (page hide / destroy). */
+  flushElementEngagements(): void {
+    void this.flushEngagementQueue();
+  }
+
+  private normalizePagePath(pagePath: string): string {
+    return pagePath.split('?')[0].split('#')[0] || '/';
+  }
+
+  private ensureEngagementFlushLoop(): void {
+    if (this.engagementFlushInterval) return;
+    this.engagementFlushInterval = setInterval(() => {
+      void this.flushEngagementQueue();
+    }, INTEREST_FLUSH_INTERVAL_MS);
+  }
+
+  private async flushEngagementQueue(): Promise<void> {
+    if (!this.sessionId || this.engagementQueue.size === 0) {
+      if (this.engagementQueue.size === 0 && this.engagementFlushInterval) {
+        clearInterval(this.engagementFlushInterval);
+        this.engagementFlushInterval = null;
+      }
+      return;
+    }
+
+    const batch = Array.from(this.engagementQueue.values());
+    this.engagementQueue.clear();
+
+    await Promise.all(
+      batch.map(async (delta) => {
+        try {
+          await this.client.client.rpc('upsert_element_engagement', {
+            p_session_id: this.sessionId,
+            p_page_path: delta.pagePath,
+            p_element_type: delta.elementType,
+            p_element_key: delta.elementKey,
+            p_element_label: delta.elementLabel ?? null,
+            p_hover_ms: Math.round(delta.hoverMs),
+            p_visible_ms: Math.round(delta.visibleMs),
+            p_click_count: delta.clickCount,
+          });
+        } catch {
+          // Re-queue failed deltas so the next flush can retry
+          this.trackElementEngagement(delta);
+        }
+      }),
+    );
+  }
+
+  private flushElementEngagementsKeepalive(): void {
+    if (!this.sessionId || this.engagementQueue.size === 0) return;
+    const batch = Array.from(this.engagementQueue.values());
+    this.engagementQueue.clear();
+    this.flushEngagementsViaKeepalive(batch);
+  }
+
+  private flushEngagementsViaKeepalive(batch: ElementEngagementDelta[]): void {
+    if (!this.sessionId || batch.length === 0) return;
+
+    const headers = {
+      'Content-Type': 'application/json',
+      apikey: environment.supabaseKey,
+      Authorization: `Bearer ${environment.supabaseKey}`,
+    };
+
+    for (const delta of batch) {
+      try {
+        fetch(`${environment.supabaseUrl}/rest/v1/rpc/upsert_element_engagement`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            p_session_id: this.sessionId,
+            p_page_path: delta.pagePath,
+            p_element_type: delta.elementType,
+            p_element_key: delta.elementKey,
+            p_element_label: delta.elementLabel ?? null,
+            p_hover_ms: Math.round(delta.hoverMs),
+            p_visible_ms: Math.round(delta.visibleMs),
+            p_click_count: delta.clickCount,
+          }),
+          keepalive: true,
+        }).catch(() => {});
+      } catch {
+        // Silently fail
+      }
     }
   }
 

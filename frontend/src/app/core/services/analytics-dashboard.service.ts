@@ -18,6 +18,7 @@ import {
   PeriodComparisonData,
   AnomalyDetectionData,
   AnalyticsExportData,
+  VisitorDetail,
 } from '@core/models/entities/analytics.model';
 import { ACTIVE_VISITOR_THRESHOLD_MS } from '@shared/config/analytics.config';
 
@@ -205,6 +206,7 @@ export class AnalyticsDashboardService {
       onVisitorUpdate?: (payload: any) => void;
       onCvDownload?: (payload: any) => void;
       onPageView?: (payload: any) => void;
+      onElementEngagement?: (payload: any) => void;
     },
     onStatusChange?: (status: string) => void,
   ) {
@@ -229,6 +231,16 @@ export class AnalyticsDashboardService {
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'page_view' },
         (payload) => handlers.onPageView?.(payload),
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'element_engagement' },
+        (payload) => handlers.onElementEngagement?.(payload),
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'element_engagement' },
+        (payload) => handlers.onElementEngagement?.(payload),
       )
       .subscribe((status) => onStatusChange?.(status));
 
@@ -272,6 +284,72 @@ export class AnalyticsDashboardService {
       return [];
     }
     return (data as ActiveVisitor[]) ?? [];
+  }
+
+  /**
+   * Full visitor detail (sessions, page journey, interest ranking).
+   */
+  async getVisitorDetail(visitorHash: string): Promise<VisitorDetail | null> {
+    try {
+      const { data, error } = await this.client.client.rpc('get_visitor_detail', {
+        p_visitor_hash: visitorHash,
+      });
+      if (error) {
+        console.error('Error fetching visitor detail:', error);
+        return null;
+      }
+      return (data as VisitorDetail) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Live channel scoped to one visitor session (page views + engagements).
+   */
+  subscribeToVisitorSession(
+    sessionId: string,
+    handlers: {
+      onPageView?: (payload: any) => void;
+      onElementEngagement?: (payload: any) => void;
+      onSessionUpdate?: (payload: any) => void;
+    },
+  ) {
+    const channel = this.client.client
+      .channel(`visitor-detail-${sessionId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'page_view',
+          filter: `session_id=eq.${sessionId}`,
+        },
+        (payload) => handlers.onPageView?.(payload),
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'element_engagement',
+          filter: `session_id=eq.${sessionId}`,
+        },
+        (payload) => handlers.onElementEngagement?.(payload),
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'visitor_session',
+          filter: `id=eq.${sessionId}`,
+        },
+        (payload) => handlers.onSessionUpdate?.(payload),
+      )
+      .subscribe();
+
+    return channel;
   }
 
   async getActivityHeatmap(days: number = 30): Promise<HeatmapCell[]> {

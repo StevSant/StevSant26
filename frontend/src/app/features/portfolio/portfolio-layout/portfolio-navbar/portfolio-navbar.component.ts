@@ -4,6 +4,7 @@ import { RouterModule } from '@angular/router';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { LanguageSelectorComponent } from '@shared/components/language-selector/language-selector.component';
 import { ThemeToggleComponent } from '@shared/components/theme-toggle/theme-toggle.component';
+import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
 import { PortfolioDataService } from '../../services/portfolio-data.service';
 import { AnalyticsTrackingService } from '@core/services/analytics-tracking.service';
 import { Document } from '@core/models';
@@ -18,6 +19,7 @@ import { downloadFile } from '@shared/utils/download-file.util';
     TranslatePipe,
     LanguageSelectorComponent,
     ThemeToggleComponent,
+    TrackInterestDirective,
   ],
   templateUrl: './portfolio-navbar.component.html',
 })

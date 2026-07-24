@@ -1,4 +1,4 @@
-import { Component, input, output, computed } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { MatIcon } from '@angular/material/icon';
@@ -14,6 +14,7 @@ import { getDeviceIcon, getCountryFlagEmoji } from '../analytics-utils';
 export class AnalyticsActiveVisitorsComponent {
   visitors = input.required<ActiveVisitor[]>();
   closed = output<void>();
+  visitorSelected = output<{ visitor_hash: string; session_id: string }>();
 
   getDeviceIcon = getDeviceIcon;
   getCountryFlagEmoji = getCountryFlagEmoji;
@@ -30,5 +31,12 @@ export class AnalyticsActiveVisitorsComponent {
   formatPage(path: string | null): string {
     if (!path) return '/';
     return path.length > 30 ? path.substring(0, 30) + '...' : path;
+  }
+
+  selectVisitor(v: ActiveVisitor): void {
+    this.visitorSelected.emit({
+      visitor_hash: v.visitor_hash,
+      session_id: v.session_id,
+    });
   }
 }

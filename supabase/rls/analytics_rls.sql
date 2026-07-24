@@ -7,8 +7,9 @@
 --   * touch_session(uuid, int, boolean)          -> visitor_session updates
 --   * insert_page_view(uuid, text, text, text)   -> page_view inserts (returns id)
 --   * update_page_view_duration(bigint, uuid, int) -> page_view duration updates
--- See supabase/functions/{touch_session,insert_page_view,update_page_view_duration}.sql
--- and supabase/migrations/fix_analytics_rls_and_rpcs.sql.
+--   * upsert_element_engagement(...)             -> element_engagement upserts
+-- See supabase/functions/{touch_session,insert_page_view,update_page_view_duration,upsert_element_engagement}.sql
+-- and supabase/migrations/fix_analytics_rls_and_rpcs.sql / add_element_engagement_and_visitor_detail.sql.
 
 -- Enable RLS
 ALTER TABLE visitor_session ENABLE ROW LEVEL SECURITY;
@@ -75,3 +76,19 @@ CREATE POLICY "Allow authenticated read cv_download"
 ON cv_download FOR SELECT
 TO authenticated
 USING (true);
+
+-- ========= element_engagement RLS =========
+-- Writes go through upsert_element_engagement() SECURITY DEFINER RPC.
+ALTER TABLE element_engagement ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE element_engagement REPLICA IDENTITY FULL;
+
+CREATE POLICY "Admin read element_engagement"
+ON element_engagement
+FOR SELECT
+USING (auth.uid() IS NOT NULL);
+
+CREATE POLICY "Admin delete element_engagement"
+ON element_engagement
+FOR DELETE
+USING (auth.uid() IS NOT NULL);

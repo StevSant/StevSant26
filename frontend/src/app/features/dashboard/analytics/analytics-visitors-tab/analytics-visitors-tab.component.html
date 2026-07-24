@@ -202,7 +202,15 @@
               >
             </div>
           </div>
-          <!-- Delete button (sibling, not nested inside the clickable header) -->
+          <!-- Detail + Delete buttons (siblings, not nested inside the clickable header) -->
+          <button
+            type="button"
+            (click)="openVisitorDetail(visitor.visitor_hash, $event)"
+            class="px-3 flex items-center rounded-md text-(--color-text-muted) hover:text-(--color-accent) hover:bg-(--color-accent)/10 transition-colors"
+            [title]="'analytics.visitorDetail.open' | translate"
+          >
+            <mat-icon class="text-[16px]">visibility</mat-icon>
+          </button>
           <button
             (click)="showDeleteConfirm(visitor.visitor_hash, $event)"
             class="px-4 flex items-center rounded-md text-(--color-text-muted) hover:text-red-500 hover:bg-red-500/10 transition-colors"

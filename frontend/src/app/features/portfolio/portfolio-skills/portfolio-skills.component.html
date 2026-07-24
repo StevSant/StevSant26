@@ -48,6 +48,10 @@
                 @for (skill of category.skills; track skill.id) {
                   <div
                     class="bg-(--color-bg-secondary) rounded-xl p-4 sm:p-5 border border-(--color-card-border) hover:border-(--color-accent)/30 transition-all duration-300 shadow-sm hover:shadow-lg"
+                    appTrackInterest
+                    [trackType]="'skill'"
+                    [trackKey]="'' + skill.id"
+                    [trackLabel]="data.getEntityTranslation(skill, 'name')"
                   >
                     <!-- Skill header with icon and name -->
                     <div class="flex items-center gap-3 mb-3">

@@ -2,7 +2,6 @@ import {
   Component,
   inject,
   input,
-  computed,
   signal,
   OnInit,
   OnDestroy,
@@ -15,6 +14,7 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
+import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
 import { MatIcon } from '@angular/material/icon';
 import { Document } from '@core/models';
 import { AnalyticsTrackingService } from '@core/services/analytics-tracking.service';
@@ -23,7 +23,14 @@ import { downloadFile } from '@shared/utils/download-file.util';
 @Component({
   selector: 'app-portfolio-hero',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslatePipe, ScrollRevealDirective, MatIcon],
+  imports: [
+    CommonModule,
+    RouterModule,
+    TranslatePipe,
+    ScrollRevealDirective,
+    TrackInterestDirective,
+    MatIcon,
+  ],
   templateUrl: './portfolio-hero.component.html',
 })
 export class PortfolioHeroComponent implements OnInit, OnDestroy {

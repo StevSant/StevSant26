@@ -1,5 +1,6 @@
 import { Component, OnInit, OnDestroy, signal, inject, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { AnalyticsDashboardService } from '@core/services/analytics-dashboard.service';
 import { AnalyticsSummary } from '@core/models';
 import {
@@ -71,6 +72,7 @@ import { AnalyticsExportComponent } from './analytics-export/analytics-export.co
 export class AnalyticsComponent implements OnInit, OnDestroy {
   private analyticsService = inject(AnalyticsDashboardService);
   private alertsService = inject(AnalyticsAlertsService);
+  private router = inject(Router);
 
   summary = signal<AnalyticsSummary | null>(null);
   loading = signal(true);
@@ -164,6 +166,10 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
       this.activeVisitorsList.set(visitors);
       this.showActivePanel.set(true);
     }
+  }
+
+  openVisitorDetail(visitorHash: string): void {
+    void this.router.navigate(['/dashboard/analytics/visitors', visitorHash]);
   }
 
   private async loadInsightsData(): Promise<void> {

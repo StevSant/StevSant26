@@ -922,6 +922,32 @@
       "none": "No hay visitantes activos en este momento",
       "ago": "atrás"
     },
+    "visitorDetail": {
+      "back": "Volver a analíticas",
+      "loading": "Cargando visitante…",
+      "notFound": "Visitante no encontrado",
+      "live": "En vivo",
+      "nowOn": "Ahora en",
+      "replay": "Simular recorrido",
+      "stopReplay": "Detener",
+      "interests": "Perfil de interés",
+      "interestsHint": "Qué miraron, pasaron el mouse y hicieron clic — ordenado por atención",
+      "noInterests": "Aún no hay datos de interés de elementos para este visitante",
+      "journey": "Recorrido de páginas",
+      "journeyHint": "Páginas visitadas en orden a lo largo de las sesiones",
+      "noJourney": "No hay vistas de página registradas",
+      "open": "Abrir detalle del visitante",
+      "hover": "Hover",
+      "visible": "Visible",
+      "clicks": "clics",
+      "type": {
+        "project": "Proyectos",
+        "skill": "Habilidades",
+        "experience": "Experiencia",
+        "education": "Formación",
+        "cta": "CTAs"
+      }
+    },
     "insights": {
       "bounceRate": "Tasa de Rebote",
       "dailyBounce": "Rebote diario",

@@ -226,6 +226,7 @@ export interface FunnelStage {
 }
 
 export interface ActiveVisitor {
+  session_id: string;
   visitor_hash: string;
   last_seen_at: string;
   started_at: string;
@@ -238,6 +239,55 @@ export interface ActiveVisitor {
   browser: string | null;
   is_potential_recruiter: boolean;
   current_page: string | null;
+}
+
+export type InterestElementType = 'project' | 'skill' | 'experience' | 'education' | 'cta';
+
+/** Aggregated interest signal for a visitor (from element_engagement) */
+export interface VisitorInterest {
+  element_type: InterestElementType;
+  element_key: string;
+  element_label: string | null;
+  hover_ms: number;
+  visible_ms: number;
+  click_count: number;
+  total_ms: number;
+  last_engaged_at: string | null;
+  page_paths: string[] | null;
+}
+
+/** Full visitor detail returned by get_visitor_detail */
+export interface VisitorDetail {
+  visitor_hash: string;
+  total_sessions: number;
+  total_page_views: number;
+  first_visit: string | null;
+  last_visit: string | null;
+  avg_session_duration: number;
+  device_type: string | null;
+  browser: string | null;
+  os: string | null;
+  country: string | null;
+  city: string | null;
+  organization: string | null;
+  is_potential_recruiter: boolean;
+  referrer_sources: string[];
+  is_active: boolean;
+  active_session_id: string | null;
+  current_page: string | null;
+  session_history: VisitorSessionDetail[] | null;
+  interests: VisitorInterest[] | null;
+}
+
+/** Pending engagement delta flushed from the track-interest directive */
+export interface ElementEngagementDelta {
+  pagePath: string;
+  elementType: InterestElementType;
+  elementKey: string;
+  elementLabel?: string | null;
+  hoverMs: number;
+  visibleMs: number;
+  clickCount: number;
 }
 
 export interface HeatmapCell {

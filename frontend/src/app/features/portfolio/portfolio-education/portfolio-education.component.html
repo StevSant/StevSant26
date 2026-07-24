@@ -53,6 +53,10 @@
                     <div
                       appScrollReveal
                       [revealDelay]="j * 100"
+                      appTrackInterest
+                      [trackType]="'education'"
+                      [trackKey]="'' + edu.id"
+                      [trackLabel]="data.getEntityTranslation(edu, 'degree') || edu.institution"
                       class="relative flex gap-6 sm:gap-8"
                     >
                       <!-- Timeline dot -->

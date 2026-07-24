@@ -6,6 +6,7 @@ import { MatIcon } from '@angular/material/icon';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 import { AnalyticsDashboardService } from '@core/services/analytics-dashboard.service';
 import { UniqueVisitor, VisitorSessionDetail } from '@core/models';
+import { ACTIVE_VISITOR_THRESHOLD_MS } from '@shared/config/analytics.config';
 import {
   formatDuration,
   formatPagePath,
@@ -37,6 +38,9 @@ export class AnalyticsVisitorsTabComponent implements OnDestroy {
 
   /** Emits when data changes require the parent to reload summary */
   reloadSummary = output<void>();
+
+  /** Open full visitor detail page */
+  openDetail = output<string>();
 
   // State
   visitors = signal<UniqueVisitor[]>([]);
@@ -191,8 +195,12 @@ export class AnalyticsVisitorsTabComponent implements OnDestroy {
   isSessionActive(session: VisitorSessionDetail): boolean {
     if (!session.last_seen_at) return false;
     const lastSeen = new Date(session.last_seen_at).getTime();
-    const twoMinutesAgo = Date.now() - 2 * 60 * 1000;
-    return lastSeen > twoMinutesAgo;
+    return Date.now() - lastSeen < ACTIVE_VISITOR_THRESHOLD_MS;
+  }
+
+  openVisitorDetail(visitorHash: string, event: Event): void {
+    event.stopPropagation();
+    this.openDetail.emit(visitorHash);
   }
 
   showDeleteConfirm(visitorHash: string, event: Event): void {
