@@ -3,9 +3,11 @@ RETURNS json
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   result json;
+  tz CONSTANT text := 'America/Guayaquil';
 BEGIN
   SELECT json_build_object(
     'total_sessions', COUNT(*),
@@ -18,7 +20,7 @@ BEGIN
       SELECT json_agg(daily_data ORDER BY day)
       FROM (
         SELECT
-          started_at::date AS day,
+          (started_at AT TIME ZONE tz)::date AS day,
           COUNT(*) AS total,
           COUNT(*) FILTER (WHERE total_page_views <= 1) AS bounced,
           CASE WHEN COUNT(*) > 0
@@ -26,7 +28,7 @@ BEGIN
             ELSE 0 END AS rate
         FROM public.visitor_session
         WHERE started_at >= NOW() - (p_days || ' days')::interval
-        GROUP BY started_at::date
+        GROUP BY (started_at AT TIME ZONE tz)::date
       ) daily_data
     )
   ) INTO result

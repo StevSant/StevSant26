@@ -10,11 +10,14 @@ CREATE OR REPLACE FUNCTION get_unique_visitors(
   p_referrer TEXT DEFAULT NULL,
   p_is_recruiter BOOLEAN DEFAULT NULL,
   p_country TEXT DEFAULT NULL,
-  p_search TEXT DEFAULT NULL
+  p_search TEXT DEFAULT NULL,
+  p_limit INT DEFAULT 100,
+  p_offset INT DEFAULT 0
 )
 RETURNS JSON
 LANGUAGE plpgsql
 SECURITY INVOKER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   result JSON;
@@ -131,6 +134,8 @@ BEGIN
         OR vs.organization ILIKE ('%' || p_search || '%')
       )
     GROUP BY vs.visitor_hash
+    ORDER BY last_visit DESC
+    LIMIT p_limit OFFSET p_offset
   ) t
   INTO result;
 

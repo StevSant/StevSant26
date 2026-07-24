@@ -204,20 +204,14 @@ export class AnalyticsTrackingService {
       const existingSessionId = this.getStoredSessionId();
 
       if (existingSessionId) {
-        // If we have a ref/utm_source, always update the referrer on the existing session
-        const updateData: Record<string, unknown> = {
-          last_seen_at: new Date().toISOString(),
-          total_page_views: this.getStoredPageCount() + 1,
-        };
-        if (referrerSource) {
-          updateData['referrer_source'] = referrerSource;
-          updateData['is_potential_recruiter'] = this.isRecruiterReferrer(referrerSource);
-        }
-
-        const { error } = await this.client.client
-          .from('visitor_session')
-          .update(updateData)
-          .eq('id', existingSessionId);
+        // Touch the existing session: bump last_seen_at + page-view count and,
+        // when we resolved a referrer, refresh the recruiter flag. Writes go
+        // through the SECURITY DEFINER RPC because anon has no direct UPDATE.
+        const { error } = await this.client.client.rpc('touch_session', {
+          p_session_id: existingSessionId,
+          p_page_views: this.getStoredPageCount() + 1,
+          p_is_recruiter: referrerSource ? this.isRecruiterReferrer(referrerSource) : null,
+        });
 
         if (!error) {
           this.sessionId = existingSessionId;
@@ -263,7 +257,9 @@ export class AnalyticsTrackingService {
 
     this.sessionId = sessionId;
     this.storeSessionId(sessionId);
-    this.storePageCount(1);
+    // Start at 0: the first trackPageView then sets it to 1, matching the single
+    // page_view row (avoids the old off-by-one where the counter was views + 1).
+    this.storePageCount(0);
     // Clear captured ref so it doesn't persist to future sessions
     try {
       sessionStorage.removeItem('analytics_ref');
@@ -289,49 +285,40 @@ export class AnalyticsTrackingService {
     this.pagesVisitedInSession.push(cleanPath);
 
     await this.withRetry(async () => {
-      const { data: insertedRows, error } = await this.client.client
-        .from('page_view')
-        .insert({
-          session_id: this.sessionId,
-          page_path: cleanPath,
-          page_title: pageTitle || null,
-          referrer: document.referrer || null,
-        })
-        .select('id');
+      const { data: insertedId, error } = await this.client.client.rpc('insert_page_view', {
+        p_session_id: this.sessionId,
+        p_page_path: cleanPath,
+        p_page_title: pageTitle || null,
+        p_referrer: document.referrer || null,
+      });
 
       // FK violation (409/23503) = session no longer exists → recover
       if (error && this.isForeignKeyError(error)) {
         await this.recoverSession();
         // Retry the insert with the new session
-        const { data: retryRows } = await this.client.client
-          .from('page_view')
-          .insert({
-            session_id: this.sessionId,
-            page_path: cleanPath,
-            page_title: pageTitle || null,
-            referrer: document.referrer || null,
-          })
-          .select('id');
-        this.applyPageViewState(cleanPath, retryRows?.[0]?.id ?? null);
+        const { data: retryId } = await this.client.client.rpc('insert_page_view', {
+          p_session_id: this.sessionId,
+          p_page_path: cleanPath,
+          p_page_title: pageTitle || null,
+          p_referrer: document.referrer || null,
+        });
+        this.applyPageViewState(cleanPath, (retryId as number) ?? null);
         return;
       }
 
       if (error) throw error; // Let retry handle transient errors
 
-      this.applyPageViewState(cleanPath, insertedRows?.[0]?.id ?? null);
+      this.applyPageViewState(cleanPath, (insertedId as number) ?? null);
 
       // Update page count and check recruiter pattern
       const count = this.getStoredPageCount() + 1;
       this.storePageCount(count);
 
-      await this.client.client
-        .from('visitor_session')
-        .update({
-          last_seen_at: new Date().toISOString(),
-          total_page_views: count,
-          is_potential_recruiter: this.detectRecruiterPattern(),
-        })
-        .eq('id', this.sessionId);
+      await this.client.client.rpc('touch_session', {
+        p_session_id: this.sessionId,
+        p_page_views: count,
+        p_is_recruiter: this.detectRecruiterPattern(),
+      });
     }, 'trackPageView');
   }
 
@@ -354,43 +341,23 @@ export class AnalyticsTrackingService {
    * Called when navigating away from a page or leaving the site.
    * Includes retry with exponential backoff for transient errors.
    *
-   * PostgREST does not support .order()/.limit() on UPDATE, so we first
-   * SELECT the most recent page_view row, then update it by ID.
+   * insert_page_view() always returns the row id, so currentPageViewId is known
+   * and we can update by id through the SECURITY DEFINER RPC (session id doubles
+   * as the authorization token).
    */
   async updateCurrentPageDuration(): Promise<void> {
-    if (!this.sessionId || !this.currentPagePath || !this.currentPageStartTime) return;
+    if (!this.sessionId || !this.currentPageViewId || !this.currentPageStartTime) return;
 
     const durationSeconds = this.getActiveDurationSeconds();
     if (durationSeconds <= 0) return;
 
     await this.withRetry(async () => {
-      if (this.currentPageViewId) {
-        // Fast path: update by known ID
-        const { error } = await this.client.client
-          .from('page_view')
-          .update({ duration_seconds: durationSeconds })
-          .eq('id', this.currentPageViewId);
-        if (error) throw error;
-      } else {
-        // Fallback: find the most recent page_view for this session + path
-        const { data: rows, error: selectError } = await this.client.client
-          .from('page_view')
-          .select('id')
-          .eq('session_id', this.sessionId!)
-          .eq('page_path', this.currentPagePath!)
-          .order('created_at', { ascending: false })
-          .limit(1);
-
-        if (selectError) throw selectError;
-
-        if (rows && rows.length > 0) {
-          const { error: updateError } = await this.client.client
-            .from('page_view')
-            .update({ duration_seconds: durationSeconds })
-            .eq('id', rows[0].id);
-          if (updateError) throw updateError;
-        }
-      }
+      const { error } = await this.client.client.rpc('update_page_view_duration', {
+        p_page_view_id: this.currentPageViewId,
+        p_session_id: this.sessionId,
+        p_duration: durationSeconds,
+      });
+      if (error) throw error;
     }, 'updateCurrentPageDuration');
   }
 
@@ -402,47 +369,12 @@ export class AnalyticsTrackingService {
     this.stopHeartbeat();
     this.stopIdleDetection();
 
-    if (!this.sessionId || !this.currentPagePath || !this.currentPageStartTime) return;
+    if (!this.sessionId || !this.currentPageViewId || !this.currentPageStartTime) return;
 
     const durationSeconds = this.getActiveDurationSeconds();
     if (durationSeconds <= 0) return;
 
-    const now = new Date().toISOString();
-
-    // Use fetch with keepalive for reliable delivery on page unload
-    try {
-      // 1. Update page view duration
-      const url = this.buildPageViewUpdateUrl();
-      const body = JSON.stringify({ duration_seconds: durationSeconds });
-
-      fetch(url, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: environment.supabaseKey,
-          Authorization: `Bearer ${environment.supabaseKey}`,
-          Prefer: 'return=minimal',
-        },
-        body,
-        keepalive: true,
-      }).catch(() => {});
-
-      // 2. Update session last_seen_at (exit timestamp)
-      const sessionUrl = `${environment.supabaseUrl}/rest/v1/visitor_session?id=eq.${this.sessionId}`;
-      fetch(sessionUrl, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: environment.supabaseKey,
-          Authorization: `Bearer ${environment.supabaseKey}`,
-          Prefer: 'return=minimal',
-        },
-        body: JSON.stringify({ last_seen_at: now }),
-        keepalive: true,
-      }).catch(() => {});
-    } catch {
-      // Silently fail
-    }
+    this.sendKeepaliveUpdates(durationSeconds);
   }
 
   /**
@@ -457,10 +389,13 @@ export class AnalyticsTrackingService {
     // More reliable than beforeunload on mobile.
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
-        this.flushCurrentDuration();
+        // Treat a hidden tab as idle: flush what we have, then stop counting
+        // so background time is not added to the page duration.
+        this.enterIdle();
       } else if (document.visibilityState === 'visible') {
-        // Resume heartbeat when page becomes visible again
-        this.startHeartbeat();
+        // Resume: discount the hidden period, restart heartbeat, reset the timer.
+        this.resumeFromIdle();
+        this.resetIdleTimer();
       }
     });
 
@@ -506,58 +441,51 @@ export class AnalyticsTrackingService {
   private flushCurrentDuration(): void {
     this.stopHeartbeat();
 
-    if (!this.sessionId || !this.currentPagePath || !this.currentPageStartTime) return;
+    if (!this.sessionId || !this.currentPageViewId || !this.currentPageStartTime) return;
 
     const durationSeconds = this.getActiveDurationSeconds();
     if (durationSeconds <= 0 || durationSeconds === this.lastHeartbeatDuration) return;
 
-    const now = new Date().toISOString();
-
-    try {
-      // 1. Update page view duration
-      const url = this.buildPageViewUpdateUrl();
-      const body = JSON.stringify({ duration_seconds: durationSeconds });
-
-      fetch(url, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: environment.supabaseKey,
-          Authorization: `Bearer ${environment.supabaseKey}`,
-          Prefer: 'return=minimal',
-        },
-        body,
-        keepalive: true,
-      }).catch(() => {});
-
-      // 2. Update session last_seen_at (exit timestamp)
-      const sessionUrl = `${environment.supabaseUrl}/rest/v1/visitor_session?id=eq.${this.sessionId}`;
-      fetch(sessionUrl, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: environment.supabaseKey,
-          Authorization: `Bearer ${environment.supabaseKey}`,
-          Prefer: 'return=minimal',
-        },
-        body: JSON.stringify({ last_seen_at: now }),
-        keepalive: true,
-      }).catch(() => {});
-
-      this.lastHeartbeatDuration = durationSeconds;
-    } catch {
-      // Silently fail
-    }
+    this.sendKeepaliveUpdates(durationSeconds);
+    this.lastHeartbeatDuration = durationSeconds;
   }
 
   /**
-   * Build the PostgREST URL for updating the current page view's duration.
+   * Send the page-view duration and a session touch through the tracking RPCs
+   * using fetch+keepalive, so the writes survive page unload / tab hide.
+   * Posts to the PostgREST /rpc endpoints (the SECURITY DEFINER functions) —
+   * anon has no direct UPDATE on these tables.
    */
-  private buildPageViewUpdateUrl(): string {
-    if (this.currentPageViewId) {
-      return `${environment.supabaseUrl}/rest/v1/page_view?id=eq.${this.currentPageViewId}`;
+  private sendKeepaliveUpdates(durationSeconds: number): void {
+    const headers = {
+      'Content-Type': 'application/json',
+      apikey: environment.supabaseKey,
+      Authorization: `Bearer ${environment.supabaseKey}`,
+    };
+
+    try {
+      // 1. Update the current page view's duration
+      fetch(`${environment.supabaseUrl}/rest/v1/rpc/update_page_view_duration`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          p_page_view_id: this.currentPageViewId,
+          p_session_id: this.sessionId,
+          p_duration: durationSeconds,
+        }),
+        keepalive: true,
+      }).catch(() => {});
+
+      // 2. Touch the session (updates last_seen_at = exit timestamp)
+      fetch(`${environment.supabaseUrl}/rest/v1/rpc/touch_session`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ p_session_id: this.sessionId }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      // Silently fail
     }
-    return `${environment.supabaseUrl}/rest/v1/page_view?session_id=eq.${this.sessionId}&page_path=eq.${encodeURIComponent(this.currentPagePath!)}`;
   }
 
   // ==================== HEARTBEAT ====================
@@ -602,18 +530,16 @@ export class AnalyticsTrackingService {
 
     await this.withRetry(
       async () => {
-        const { error } = await this.client.client
-          .from('page_view')
-          .update({ duration_seconds: durationSeconds })
-          .eq('id', this.currentPageViewId!);
+        const { error } = await this.client.client.rpc('update_page_view_duration', {
+          p_page_view_id: this.currentPageViewId,
+          p_session_id: this.sessionId,
+          p_duration: durationSeconds,
+        });
         if (error) throw error;
         this.lastHeartbeatDuration = durationSeconds;
 
-        // Also update last_seen_at on the session
-        await this.client.client
-          .from('visitor_session')
-          .update({ last_seen_at: new Date().toISOString() })
-          .eq('id', this.sessionId!);
+        // Also touch the session (updates last_seen_at)
+        await this.client.client.rpc('touch_session', { p_session_id: this.sessionId });
       },
       'heartbeatTick',
       1,
@@ -642,7 +568,8 @@ export class AnalyticsTrackingService {
     const elapsed = Date.now() - this.currentPageStartTime;
     const currentIdleMs = this.isIdle ? Date.now() - this.idleSince : 0;
     const activeMs = elapsed - this.accumulatedIdleMs - currentIdleMs;
-    return Math.max(0, Math.round(activeMs / 1000));
+    // Cap at 1 hour client-side (mirrors the server clamp in the tracking RPCs).
+    return Math.min(Math.max(0, Math.round(activeMs / 1000)), 3600);
   }
 
   /**
@@ -681,15 +608,32 @@ export class AnalyticsTrackingService {
    * If the user was idle, resumes tracking.
    */
   private onUserActivity(): void {
-    if (this.isIdle) {
-      // User returned from idle — accumulate the idle period
-      this.accumulatedIdleMs += Date.now() - this.idleSince;
-      this.isIdle = false;
-      this.idleSince = 0;
-      // Resume heartbeat
-      this.startHeartbeat();
-    }
+    this.resumeFromIdle();
     this.resetIdleTimer();
+  }
+
+  /**
+   * Enter the idle state: flush the current duration, then stop counting time.
+   * Triggered by the idle timeout or by the tab becoming hidden.
+   */
+  private enterIdle(): void {
+    if (this.isIdle) return;
+    this.isIdle = true;
+    this.idleSince = Date.now();
+    // Flush current duration before going idle (also stops the heartbeat).
+    this.flushCurrentDuration();
+  }
+
+  /**
+   * Leave the idle state: accumulate the idle period so it is excluded from the
+   * page duration, then resume the heartbeat. No-op if not currently idle.
+   */
+  private resumeFromIdle(): void {
+    if (!this.isIdle) return;
+    this.accumulatedIdleMs += Date.now() - this.idleSince;
+    this.isIdle = false;
+    this.idleSince = 0;
+    this.startHeartbeat();
   }
 
   /**
@@ -699,12 +643,7 @@ export class AnalyticsTrackingService {
     if (this.idleTimeout) {
       clearTimeout(this.idleTimeout);
     }
-    this.idleTimeout = setTimeout(() => {
-      this.isIdle = true;
-      this.idleSince = Date.now();
-      // Flush current duration before going idle
-      this.flushCurrentDuration();
-    }, IDLE_TIMEOUT_MS);
+    this.idleTimeout = setTimeout(() => this.enterIdle(), IDLE_TIMEOUT_MS);
   }
 
   // ==================== PRIVATE HELPERS (continued) ====================

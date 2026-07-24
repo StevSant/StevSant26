@@ -46,50 +46,53 @@ export class AnalyticsExportComponent {
     lines.push(`Period: ${data.period.start} to ${data.period.end} (${data.period.days} days)`);
     lines.push('');
 
+    const row = (...fields: (string | number)[]): string =>
+      fields.map((f) => this.escapeCsv(f)).join(',');
+
     lines.push('KPIs');
-    lines.push('Metric,Value');
-    lines.push(`Total Views,${data.kpis.total_views}`);
-    lines.push(`Unique Visitors,${data.kpis.unique_visitors}`);
-    lines.push(`Potential Recruiters,${data.kpis.potential_recruiters}`);
-    lines.push(`CV Downloads,${data.kpis.cv_downloads}`);
-    lines.push(`Avg Session Duration,${formatDuration(data.kpis.avg_session_duration)}`);
-    lines.push(`Bounce Rate,${data.kpis.bounce_rate}%`);
+    lines.push(row('Metric', 'Value'));
+    lines.push(row('Total Views', data.kpis.total_views));
+    lines.push(row('Unique Visitors', data.kpis.unique_visitors));
+    lines.push(row('Potential Recruiters', data.kpis.potential_recruiters));
+    lines.push(row('CV Downloads', data.kpis.cv_downloads));
+    lines.push(row('Avg Session Duration', formatDuration(data.kpis.avg_session_duration)));
+    lines.push(row('Bounce Rate', `${data.kpis.bounce_rate}%`));
     lines.push('');
 
     lines.push('Daily Views');
-    lines.push('Date,Views');
+    lines.push(row('Date', 'Views'));
     for (const day of data.daily_views) {
-      lines.push(`${day.day},${day.views}`);
+      lines.push(row(day.day, day.views));
     }
     lines.push('');
 
     lines.push('Top Pages');
-    lines.push('Page,Views,Unique Visitors,Avg Duration');
+    lines.push(row('Page', 'Views', 'Unique Visitors', 'Avg Duration'));
     for (const page of data.top_pages) {
       lines.push(
-        `"${page.page_path}",${page.views},${page.unique_visitors},${formatDuration(page.avg_duration)}`,
+        row(page.page_path, page.views, page.unique_visitors, formatDuration(page.avg_duration)),
       );
     }
     lines.push('');
 
     lines.push('Top Referrers');
-    lines.push('Source,Visits');
+    lines.push(row('Source', 'Visits'));
     for (const ref of data.top_referrers) {
-      lines.push(`"${ref.source}",${ref.visits}`);
+      lines.push(row(ref.source, ref.visits));
     }
     lines.push('');
 
     lines.push('Countries');
-    lines.push('Country,Visitors');
+    lines.push(row('Country', 'Visitors'));
     for (const c of data.countries) {
-      lines.push(`"${c.country}",${c.visitors}`);
+      lines.push(row(c.country, c.visitors));
     }
     lines.push('');
 
     lines.push('Devices');
-    lines.push('Device,Count');
+    lines.push(row('Device', 'Count'));
     for (const d of data.devices) {
-      lines.push(`${d.device},${d.count}`);
+      lines.push(row(d.device, d.count));
     }
 
     const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
@@ -97,7 +100,8 @@ export class AnalyticsExportComponent {
   }
 
   private downloadHtmlReport(data: AnalyticsExportData): void {
-    const title = this.translate.instant('analytics.title');
+    const title = this.escapeHtml(this.translate.instant('analytics.title'));
+    const esc = (v: string | number): string => this.escapeHtml(v);
     const html = `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>${title}</title>
 <style>
@@ -115,42 +119,57 @@ export class AnalyticsExportComponent {
   .footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid #e5e7eb; color: #9ca3af; font-size: 11px; text-align: center; }
 </style></head><body>
 <h1>${title}</h1>
-<p class="period">${data.period.start} — ${data.period.end} (${data.period.days} days)</p>
+<p class="period">${esc(data.period.start)} — ${esc(data.period.end)} (${esc(data.period.days)} days)</p>
 
 <div class="kpi-grid">
-  <div class="kpi"><div class="kpi-value">${data.kpis.total_views}</div><div class="kpi-label">Total Views</div></div>
-  <div class="kpi"><div class="kpi-value">${data.kpis.unique_visitors}</div><div class="kpi-label">Unique Visitors</div></div>
-  <div class="kpi"><div class="kpi-value">${data.kpis.potential_recruiters}</div><div class="kpi-label">Recruiters</div></div>
-  <div class="kpi"><div class="kpi-value">${data.kpis.cv_downloads}</div><div class="kpi-label">CV Downloads</div></div>
-  <div class="kpi"><div class="kpi-value">${formatDuration(data.kpis.avg_session_duration)}</div><div class="kpi-label">Avg Duration</div></div>
-  <div class="kpi"><div class="kpi-value">${data.kpis.bounce_rate}%</div><div class="kpi-label">Bounce Rate</div></div>
+  <div class="kpi"><div class="kpi-value">${esc(data.kpis.total_views)}</div><div class="kpi-label">Total Views</div></div>
+  <div class="kpi"><div class="kpi-value">${esc(data.kpis.unique_visitors)}</div><div class="kpi-label">Unique Visitors</div></div>
+  <div class="kpi"><div class="kpi-value">${esc(data.kpis.potential_recruiters)}</div><div class="kpi-label">Recruiters</div></div>
+  <div class="kpi"><div class="kpi-value">${esc(data.kpis.cv_downloads)}</div><div class="kpi-label">CV Downloads</div></div>
+  <div class="kpi"><div class="kpi-value">${esc(formatDuration(data.kpis.avg_session_duration))}</div><div class="kpi-label">Avg Duration</div></div>
+  <div class="kpi"><div class="kpi-value">${esc(data.kpis.bounce_rate)}%</div><div class="kpi-label">Bounce Rate</div></div>
 </div>
 
 <h2>Top Pages</h2>
 <table><tr><th>Page</th><th>Views</th><th>Visitors</th><th>Avg Time</th></tr>
-${data.top_pages.map((p) => `<tr><td>${p.page_path}</td><td>${p.views}</td><td>${p.unique_visitors}</td><td>${formatDuration(p.avg_duration)}</td></tr>`).join('')}
+${data.top_pages.map((p) => `<tr><td>${esc(p.page_path)}</td><td>${esc(p.views)}</td><td>${esc(p.unique_visitors)}</td><td>${esc(formatDuration(p.avg_duration))}</td></tr>`).join('')}
 </table>
 
 <h2>Top Referrers</h2>
 <table><tr><th>Source</th><th>Visits</th></tr>
-${data.top_referrers.map((r) => `<tr><td>${r.source}</td><td>${r.visits}</td></tr>`).join('')}
+${data.top_referrers.map((r) => `<tr><td>${esc(r.source)}</td><td>${esc(r.visits)}</td></tr>`).join('')}
 </table>
 
 <h2>Countries</h2>
 <table><tr><th>Country</th><th>Visitors</th></tr>
-${data.countries.map((c) => `<tr><td>${c.country}</td><td>${c.visitors}</td></tr>`).join('')}
+${data.countries.map((c) => `<tr><td>${esc(c.country)}</td><td>${esc(c.visitors)}</td></tr>`).join('')}
 </table>
 
 <h2>Devices</h2>
 <table><tr><th>Device</th><th>Count</th></tr>
-${data.devices.map((d) => `<tr><td>${d.device}</td><td>${d.count}</td></tr>`).join('')}
+${data.devices.map((d) => `<tr><td>${esc(d.device)}</td><td>${esc(d.count)}</td></tr>`).join('')}
 </table>
 
-<div class="footer">Generated by StevSant Analytics · ${new Date().toLocaleString()}</div>
+<div class="footer">Generated by StevSant Analytics · ${esc(new Date().toLocaleString())}</div>
 </body></html>`;
 
     const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
     this.triggerDownload(blob, `analytics-report-${data.period.start}-to-${data.period.end}.html`);
+  }
+
+  private escapeHtml(value: string | number): string {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  private escapeCsv(value: string | number): string {
+    const str = String(value ?? '');
+    const guarded = /^[=+\-@]/.test(str) ? `'${str}` : str;
+    return `"${guarded.replace(/"/g, '""')}"`;
   }
 
   private triggerDownload(blob: Blob, filename: string): void {

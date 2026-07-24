@@ -8,6 +8,7 @@ CREATE OR REPLACE FUNCTION get_analytics_comparison(
 RETURNS JSON
 LANGUAGE plpgsql
 SECURITY INVOKER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   current_start TIMESTAMPTZ := NOW() - (p_days || ' days')::INTERVAL;
@@ -41,11 +42,12 @@ BEGIN
 
   SELECT COALESCE(ROUND(AVG(session_dur), 0), 0) INTO c_avg_session_duration
   FROM (
-    SELECT SUM(pv.duration_seconds) AS session_dur
+    SELECT SUM(COALESCE(pv.duration_seconds, 0)) AS session_dur
     FROM visitor_session vs
     JOIN page_view pv ON pv.session_id = vs.id
     WHERE vs.started_at >= current_start
     GROUP BY vs.id
+    HAVING SUM(COALESCE(pv.duration_seconds, 0)) > 0
   ) sub;
 
   -- Previous period
@@ -63,11 +65,12 @@ BEGIN
 
   SELECT COALESCE(ROUND(AVG(session_dur), 0), 0) INTO p_avg_session_duration
   FROM (
-    SELECT SUM(pv.duration_seconds) AS session_dur
+    SELECT SUM(COALESCE(pv.duration_seconds, 0)) AS session_dur
     FROM visitor_session vs
     JOIN page_view pv ON pv.session_id = vs.id
     WHERE vs.started_at >= previous_start AND vs.started_at < previous_end
     GROUP BY vs.id
+    HAVING SUM(COALESCE(pv.duration_seconds, 0)) > 0
   ) sub;
 
   RETURN json_build_object(

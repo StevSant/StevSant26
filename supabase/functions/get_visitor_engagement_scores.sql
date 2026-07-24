@@ -3,28 +3,52 @@ RETURNS json
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   result json;
 BEGIN
-  WITH visitor_metrics AS (
+  -- Per-session summed page-view duration, computed once per session, so the
+  -- visitor-level average uses the canonical definition (SUM of page_view
+  -- durations per session, excluding zero-total sessions) instead of the old
+  -- wall-clock last_seen_at - started_at difference.
+  WITH sessions AS (
     SELECT
+      vs.id,
       vs.visitor_hash,
-      COUNT(DISTINCT vs.id) AS session_count,
-      SUM(vs.total_page_views) AS total_views,
-      MAX((SELECT COUNT(DISTINCT pv.page_path) FROM public.page_view pv WHERE pv.session_id = vs.id)) AS max_unique_pages,
-      AVG(EXTRACT(EPOCH FROM (vs.last_seen_at::timestamptz - vs.started_at::timestamptz)))::integer AS avg_duration_secs,
-      BOOL_OR(vs.is_potential_recruiter) AS is_recruiter,
-      BOOL_OR(EXISTS (SELECT 1 FROM public.cv_download cd WHERE cd.session_id = vs.id)) AS downloaded_cv,
-      MAX(vs.country) AS country,
-      MAX(vs.city) AS city,
-      MAX(vs.organization) AS organization,
-      MAX(vs.device_type) AS device_type,
-      MAX(vs.referrer_source) AS referrer_source,
-      MAX(vs.last_seen_at) AS last_seen_at
+      vs.total_page_views,
+      vs.is_potential_recruiter,
+      vs.country,
+      vs.city,
+      vs.organization,
+      vs.device_type,
+      vs.referrer_source,
+      vs.last_seen_at,
+      COALESCE((SELECT SUM(COALESCE(pv.duration_seconds, 0))
+                FROM public.page_view pv WHERE pv.session_id = vs.id), 0) AS session_dur,
+      (SELECT COUNT(DISTINCT pv.page_path)
+       FROM public.page_view pv WHERE pv.session_id = vs.id) AS session_unique_pages,
+      EXISTS (SELECT 1 FROM public.cv_download cd WHERE cd.session_id = vs.id) AS session_downloaded_cv
     FROM public.visitor_session vs
     WHERE vs.started_at >= NOW() - (p_days || ' days')::interval
-    GROUP BY vs.visitor_hash
+  ),
+  visitor_metrics AS (
+    SELECT
+      s.visitor_hash,
+      COUNT(DISTINCT s.id) AS session_count,
+      SUM(s.total_page_views) AS total_views,
+      MAX(s.session_unique_pages) AS max_unique_pages,
+      COALESCE(ROUND(AVG(s.session_dur) FILTER (WHERE s.session_dur > 0))::integer, 0) AS avg_duration_secs,
+      BOOL_OR(s.is_potential_recruiter) AS is_recruiter,
+      BOOL_OR(s.session_downloaded_cv) AS downloaded_cv,
+      MAX(s.country) AS country,
+      MAX(s.city) AS city,
+      MAX(s.organization) AS organization,
+      MAX(s.device_type) AS device_type,
+      MAX(s.referrer_source) AS referrer_source,
+      MAX(s.last_seen_at) AS last_seen_at
+    FROM sessions s
+    GROUP BY s.visitor_hash
   ),
   scored AS (
     SELECT

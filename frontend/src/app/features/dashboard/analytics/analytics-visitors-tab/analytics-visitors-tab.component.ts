@@ -1,4 +1,4 @@
-import { Component, input, output, signal, computed, inject } from '@angular/core';
+import { Component, input, output, signal, computed, inject, OnDestroy } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
@@ -20,8 +20,14 @@ import {
   imports: [CommonModule, DatePipe, FormsModule, TranslatePipe, MatIcon, PaginationComponent],
   templateUrl: './analytics-visitors-tab.component.html',
 })
-export class AnalyticsVisitorsTabComponent {
+export class AnalyticsVisitorsTabComponent implements OnDestroy {
   private analyticsService = inject(AnalyticsDashboardService);
+
+  /** Debounce timer for the visitor search box */
+  private searchDebounce?: ReturnType<typeof setTimeout>;
+  /** Monotonic token so a slow, stale loadVisitors() response can't overwrite a newer one */
+  private loadToken = 0;
+  private readonly searchDebounceMs = 300;
 
   /** Number of days for the time range */
   selectedDays = input.required<number>();
@@ -93,6 +99,7 @@ export class AnalyticsVisitorsTabComponent {
    * Load visitors with current filters. Called by parent or internally.
    */
   async loadVisitors(): Promise<void> {
+    const token = ++this.loadToken;
     this.visitorsLoading.set(true);
     this.visitorPage.set(1);
     try {
@@ -104,11 +111,14 @@ export class AnalyticsVisitorsTabComponent {
         country: this.visitorFilterCountry(),
         search: this.visitorSearch() || null,
       });
+      // Ignore stale responses from a superseded request
+      if (token !== this.loadToken) return;
       this.visitors.set(data);
     } catch (err) {
+      if (token !== this.loadToken) return;
       console.error('[Analytics] Error loading visitors:', err);
     } finally {
-      this.visitorsLoading.set(false);
+      if (token === this.loadToken) this.visitorsLoading.set(false);
     }
   }
 
@@ -129,9 +139,13 @@ export class AnalyticsVisitorsTabComponent {
     this.visitorPage.set(1);
   }
 
-  async onVisitorSearch(query: string): Promise<void> {
+  onVisitorSearch(query: string): void {
     this.visitorSearch.set(query);
-    await this.loadVisitors();
+    if (this.searchDebounce) clearTimeout(this.searchDebounce);
+    this.searchDebounce = setTimeout(() => {
+      this.searchDebounce = undefined;
+      this.loadVisitors();
+    }, this.searchDebounceMs);
   }
 
   async onVisitorFilterChange(): Promise<void> {
@@ -198,6 +212,7 @@ export class AnalyticsVisitorsTabComponent {
       const success = await this.analyticsService.deleteVisitor(visitorHash);
       if (success) {
         this.visitors.update((v) => v.filter((vis) => vis.visitor_hash !== visitorHash));
+        this.clampVisitorPage();
         this.confirmDeleteVisitor.set(null);
         this.reloadSummary.emit();
       }
@@ -206,5 +221,14 @@ export class AnalyticsVisitorsTabComponent {
     } finally {
       this.deletingVisitor.set(null);
     }
+  }
+
+  private clampVisitorPage(): void {
+    const maxPage = Math.max(1, Math.ceil(this.sortedVisitors().length / this.visitorPageSize));
+    if (this.visitorPage() > maxPage) this.visitorPage.set(maxPage);
+  }
+
+  ngOnDestroy(): void {
+    if (this.searchDebounce) clearTimeout(this.searchDebounce);
   }
 }

@@ -1,8 +1,14 @@
 @if (visible()) {
   <div class="banner-container">
     <!-- Compact banner -->
-    <div class="flex items-center justify-between rounded-lg border px-4 py-3"
-         [class]="hasChanges() ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800' : 'bg-gray-50 border-gray-200 dark:bg-gray-800 dark:border-gray-700'">
+    <div
+      class="flex items-center justify-between rounded-lg border px-4 py-3"
+      [class]="
+        hasChanges()
+          ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800'
+          : 'bg-gray-50 border-gray-200 dark:bg-gray-800 dark:border-gray-700'
+      "
+    >
       <div class="flex items-center gap-3 flex-1 min-w-0">
         <mat-icon class="text-emerald-600 dark:text-emerald-400 shrink-0">
           {{ hasChanges() ? 'notifications_active' : 'check_circle' }}
@@ -27,7 +33,8 @@
             }
             @if (changes().total_new_recruiters > 0) {
               <span class="text-blue-600 dark:text-blue-400 font-semibold">
-                +{{ changes().total_new_recruiters }} {{ 'analytics.potentialRecruiters' | translate }}
+                +{{ changes().total_new_recruiters }}
+                {{ 'analytics.potentialRecruiters' | translate }}
               </span>
             }
             @if (changes().total_new_cv_downloads > 0) {
@@ -57,9 +64,10 @@
 
     <!-- Expandable detail panel -->
     @if (expanded() && hasChanges()) {
-      <div class="expand-panel mt-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4">
+      <div
+        class="expand-panel mt-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4"
+      >
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-
           @if (changes().new_referrers.length > 0) {
             <div>
               <h4 class="text-xs font-semibold uppercase text-gray-500 dark:text-gray-400 mb-2">
@@ -67,7 +75,9 @@
               </h4>
               <div class="flex flex-wrap gap-1">
                 @for (ref of changes().new_referrers; track ref) {
-                  <span class="inline-flex items-center rounded-full bg-blue-100 dark:bg-blue-900/30 px-2.5 py-0.5 text-xs font-medium text-blue-700 dark:text-blue-300">
+                  <span
+                    class="inline-flex items-center rounded-full bg-blue-100 dark:bg-blue-900/30 px-2.5 py-0.5 text-xs font-medium text-blue-700 dark:text-blue-300"
+                  >
                     {{ ref }}
                   </span>
                 }
@@ -82,7 +92,9 @@
               </h4>
               <div class="flex flex-wrap gap-1">
                 @for (country of changes().new_countries; track country) {
-                  <span class="inline-flex items-center rounded-full bg-purple-100 dark:bg-purple-900/30 px-2.5 py-0.5 text-xs font-medium text-purple-700 dark:text-purple-300">
+                  <span
+                    class="inline-flex items-center rounded-full bg-purple-100 dark:bg-purple-900/30 px-2.5 py-0.5 text-xs font-medium text-purple-700 dark:text-purple-300"
+                  >
                     {{ country }}
                   </span>
                 }
@@ -98,8 +110,12 @@
               <ul class="space-y-1">
                 @for (page of changes().top_growing_pages; track page.page_path) {
                   <li class="flex items-center justify-between text-sm">
-                    <span class="text-gray-700 dark:text-gray-300">{{ formatPagePath(page.page_path) }}</span>
-                    <span class="text-emerald-600 dark:text-emerald-400 font-medium">+{{ page.new_views }}</span>
+                    <span class="text-gray-700 dark:text-gray-300">{{
+                      formatPagePath(page.page_path)
+                    }}</span>
+                    <span class="text-emerald-600 dark:text-emerald-400 font-medium"
+                      >+{{ page.new_views }}</span
+                    >
                   </li>
                 }
               </ul>
@@ -115,7 +131,9 @@
                 @for (rec of changes().recruiter_sessions; track rec.id) {
                   <li class="text-sm text-gray-700 dark:text-gray-300">
                     <mat-icon class="!text-sm align-middle text-blue-500">work</mat-icon>
-                    {{ rec.referrer_source || 'Direct' }} · {{ rec.country || '?' }} · {{ rec.total_page_views }} pages
+                    {{ rec.referrer_source || ('analytics.directVisit' | translate) }} ·
+                    {{ rec.country || '?' }} · {{ rec.total_page_views }}
+                    {{ 'analytics.pages' | translate }}
                   </li>
                 }
               </ul>
@@ -137,7 +155,6 @@
               </ul>
             </div>
           }
-
         </div>
       </div>
     }

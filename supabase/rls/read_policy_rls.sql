@@ -68,6 +68,12 @@ ON profile
 FOR SELECT
 USING (true);
 
+-- language
+CREATE POLICY "Public read language"
+ON language
+FOR SELECT
+USING (true);
+
 
 -- =========================
 -- TRANSLATION TABLES
@@ -125,5 +131,11 @@ USING (true);
 -- profile_translation
 CREATE POLICY "Public read profile_translation"
 ON profile_translation
+FOR SELECT
+USING (true);
+
+-- document_translation
+CREATE POLICY "Public read document_translation"
+ON document_translation
 FOR SELECT
 USING (true);

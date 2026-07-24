@@ -72,6 +72,13 @@ FOR ALL
 USING (auth.uid() IS NOT NULL)
 WITH CHECK (auth.uid() IS NOT NULL);
 
+-- language
+CREATE POLICY "Admin write language"
+ON language
+FOR ALL
+USING (auth.uid() IS NOT NULL)
+WITH CHECK (auth.uid() IS NOT NULL);
+
 -- =========================
 -- TRANSLATION TABLES
 -- =========================
@@ -129,6 +136,13 @@ WITH CHECK (auth.uid() IS NOT NULL);
 -- skill_usages_translation
 CREATE POLICY "Admin write skill_usages_translation"
 ON skill_usages_translation
+FOR ALL
+USING (auth.uid() IS NOT NULL)
+WITH CHECK (auth.uid() IS NOT NULL);
+
+-- document_translation
+CREATE POLICY "Admin write document_translation"
+ON document_translation
 FOR ALL
 USING (auth.uid() IS NOT NULL)
 WITH CHECK (auth.uid() IS NOT NULL);

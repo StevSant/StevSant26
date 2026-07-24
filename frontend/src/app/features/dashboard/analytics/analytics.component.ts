@@ -95,6 +95,8 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
   engagement = signal<EngagementScoresData | null>(null);
   contentRanking = signal<ContentRankingItem[]>([]);
   anomalies = signal<AnomalyDetectionData | null>(null);
+  insightsLoading = signal(false);
+  insightsError = signal(false);
 
   private realtimeChannel: any = null;
   private snapshotInterval: ReturnType<typeof setInterval> | null = null;
@@ -107,6 +109,8 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
     await this.loadLastVisitAndChanges();
     await this.loadActiveVisitors();
     this.setupRealtime();
+    // Always-on safety polling: realtime is only an accelerator for instant updates.
+    this.startPolling();
     this.startSnapshotAutoSave();
   }
 
@@ -131,6 +135,9 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
     await this.loadData();
     if (this.activeTab() === 'visitors') {
       this.visitorsTab()?.loadVisitors();
+    }
+    if (this.activeTab() === 'insights') {
+      await this.loadInsightsData();
     }
   }
 
@@ -161,30 +168,39 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
 
   private async loadInsightsData(): Promise<void> {
     const days = this.selectedDays();
-    const [
-      bounceData,
-      retentionData,
-      funnelData,
-      heatmapData,
-      engagementData,
-      contentData,
-      anomalyData,
-    ] = await Promise.all([
-      this.analyticsService.getBounceRate(days),
-      this.analyticsService.getVisitorRetention(days),
-      this.analyticsService.getConversionFunnel(days),
-      this.analyticsService.getActivityHeatmap(days),
-      this.analyticsService.getEngagementScores(days),
-      this.analyticsService.getContentRanking(days),
-      this.analyticsService.getAnomalyDetection(days),
-    ]);
-    this.bounceRate.set(bounceData);
-    this.retention.set(retentionData);
-    this.funnel.set(funnelData);
-    this.heatmap.set(heatmapData);
-    this.engagement.set(engagementData);
-    this.contentRanking.set(contentData);
-    this.anomalies.set(anomalyData);
+    this.insightsLoading.set(true);
+    this.insightsError.set(false);
+    try {
+      const [
+        bounceData,
+        retentionData,
+        funnelData,
+        heatmapData,
+        engagementData,
+        contentData,
+        anomalyData,
+      ] = await Promise.all([
+        this.analyticsService.getBounceRate(days),
+        this.analyticsService.getVisitorRetention(days),
+        this.analyticsService.getConversionFunnel(days),
+        this.analyticsService.getActivityHeatmap(days),
+        this.analyticsService.getEngagementScores(days),
+        this.analyticsService.getContentRanking(days),
+        this.analyticsService.getAnomalyDetection(days),
+      ]);
+      this.bounceRate.set(bounceData);
+      this.retention.set(retentionData);
+      this.funnel.set(funnelData);
+      this.heatmap.set(heatmapData);
+      this.engagement.set(engagementData);
+      this.contentRanking.set(contentData);
+      this.anomalies.set(anomalyData);
+    } catch (error) {
+      console.error('Error loading insights data:', error);
+      this.insightsError.set(true);
+    } finally {
+      this.insightsLoading.set(false);
+    }
   }
 
   /**
@@ -231,6 +247,13 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
   private async loadActiveVisitors(): Promise<void> {
     const count = await this.analyticsService.getActiveVisitorCount();
     this.activeVisitors.set(count);
+
+    // If the active-visitors panel is open, refresh its list too so the shown
+    // "current page" and set of visitors stay live.
+    if (this.showActivePanel()) {
+      const visitors = await this.analyticsService.getActiveVisitors();
+      this.activeVisitorsList.set(visitors);
+    }
   }
 
   private setupRealtime(): void {
@@ -239,30 +262,36 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
       this.alertsService.initKnownCountries(summary.country_breakdown.map((c) => c.country));
     }
 
-    this.realtimeChannel = this.analyticsService.subscribeToRealtimeChanges({
-      onVisitorInsert: (payload) => {
-        this.alertsService.handleVisitorInsert(payload);
-        this.loadActiveVisitors();
+    this.realtimeChannel = this.analyticsService.subscribeToRealtimeChanges(
+      {
+        onVisitorInsert: (payload) => {
+          this.alertsService.handleVisitorInsert(payload);
+          this.loadActiveVisitors();
+        },
+        onVisitorUpdate: (payload) => {
+          this.alertsService.handleVisitorUpdate(payload);
+          this.loadActiveVisitors();
+        },
+        onCvDownload: (payload) => {
+          this.alertsService.handleCvDownload(payload);
+        },
+        onPageView: (payload) => {
+          this.alertsService.handlePageView(payload);
+          // Keep the active-visitor count and "current page" fresh.
+          this.loadActiveVisitors();
+        },
       },
-      onVisitorUpdate: (payload) => {
-        this.alertsService.handleVisitorUpdate(payload);
-        this.loadActiveVisitors();
+      // Subscribe status callback — flip realtime availability. Polling always
+      // runs (started in ngOnInit) as a safety net regardless of this status.
+      (status) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          this.realtimeAvailable.set(false);
+          this.startPolling();
+        } else if (status === 'SUBSCRIBED') {
+          this.realtimeAvailable.set(true);
+        }
       },
-      onCvDownload: (payload) => {
-        this.alertsService.handleCvDownload(payload);
-      },
-      onPageView: (payload) => {
-        this.alertsService.handlePageView(payload);
-      },
-    });
-
-    // Handle Realtime errors — fallback to polling
-    this.realtimeChannel.on('system', {}, (payload: any) => {
-      if (payload?.status === 'error' || payload?.status === 'closed') {
-        this.realtimeAvailable.set(false);
-        this.startPolling();
-      }
-    });
+    );
   }
 
   private startPolling(): void {

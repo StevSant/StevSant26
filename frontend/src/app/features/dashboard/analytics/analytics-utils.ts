@@ -1,4 +1,5 @@
 import { getCountryFlag, getLanguageFlag } from '@shared/utils/flag-utils';
+import { TranslateService } from '@core/services/translate.service';
 
 /**
  * Format seconds into a human-readable duration (e.g. "2m 30s").
@@ -29,17 +30,23 @@ export function getDeviceIcon(type: string): string {
 
 /**
  * Format a page path for display.
+ *
+ * Pass a TranslateService to localize the root-path label; without it the
+ * function keeps returning the English "Home" fallback (backward compatible).
  */
-export function formatPagePath(path: string): string {
-  if (path === '/' || path === '') return 'Home';
+export function formatPagePath(path: string, translate?: TranslateService): string {
+  if (path === '/' || path === '') return translate?.instant('analytics.home') ?? 'Home';
   return path.replace(/^\//, '').replace(/-/g, ' ').replace(/\//g, ' / ');
 }
 
 /**
  * Format a browser language tag (e.g., "es", "en-US") into a readable label.
+ *
+ * Pass a TranslateService to localize the "unknown" label; without it the
+ * function keeps returning the English "Unknown" fallback (backward compatible).
  */
-export function formatLanguageTag(tag: string): string {
-  if (!tag || tag === 'unknown') return 'Unknown';
+export function formatLanguageTag(tag: string, translate?: TranslateService): string {
+  if (!tag || tag === 'unknown') return translate?.instant('analytics.unknown') ?? 'Unknown';
   try {
     const names = new Intl.DisplayNames(['en'], { type: 'language' });
     return names.of(tag) || tag;

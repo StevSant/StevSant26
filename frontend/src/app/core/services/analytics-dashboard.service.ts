@@ -199,12 +199,15 @@ export class AnalyticsDashboardService {
     }
   }
 
-  subscribeToRealtimeChanges(handlers: {
-    onVisitorInsert?: (payload: any) => void;
-    onVisitorUpdate?: (payload: any) => void;
-    onCvDownload?: (payload: any) => void;
-    onPageView?: (payload: any) => void;
-  }) {
+  subscribeToRealtimeChanges(
+    handlers: {
+      onVisitorInsert?: (payload: any) => void;
+      onVisitorUpdate?: (payload: any) => void;
+      onCvDownload?: (payload: any) => void;
+      onPageView?: (payload: any) => void;
+    },
+    onStatusChange?: (status: string) => void,
+  ) {
     const channel = this.client.client
       .channel('admin-analytics-realtime')
       .on(
@@ -227,7 +230,7 @@ export class AnalyticsDashboardService {
         { event: 'INSERT', schema: 'public', table: 'page_view' },
         (payload) => handlers.onPageView?.(payload),
       )
-      .subscribe();
+      .subscribe((status) => onStatusChange?.(status));
 
     return channel;
   }

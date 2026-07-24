@@ -69,7 +69,7 @@
               <span class="text-sm">{{ getCountryFlagEmoji(v.country) }}</span>
             }
             <span class="text-sm font-medium text-(--color-text-primary) truncate">
-              {{ v.country || 'Unknown' }}
+              {{ v.country || ('analytics.unknownLocation' | translate) }}
               @if (v.city) {
                 <span class="text-(--color-text-muted)">, {{ v.city }}</span>
               }

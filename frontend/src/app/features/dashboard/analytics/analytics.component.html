@@ -136,33 +136,43 @@
         />
       }
       @case ('insights') {
-        <app-analytics-insights-tab
-          [bounceRate]="bounceRate()"
-          [retention]="retention()"
-          [funnel]="funnel()"
-        />
-
-        <!-- Phase 3: Heatmap, Engagement, Content Ranking -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-          <div class="lg:col-span-2">
-            <app-analytics-heatmap [cells]="heatmap()" />
+        @if (insightsLoading()) {
+          <div class="flex items-center justify-center py-20">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-(--color-accent)"></div>
           </div>
-          @if (engagement(); as eng) {
-            <app-analytics-engagement [data]="eng" />
-          }
-          <app-analytics-content-ranking [items]="contentRanking()" />
-        </div>
-
-        <!-- Future: Period Comparison, Anomalies, Export -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-          <div class="lg:col-span-2">
-            <app-analytics-period-comparison />
+        } @else if (insightsError()) {
+          <div class="alert-error my-6">
+            <p class="text-sm">{{ 'errors.dataLoadFailed' | translate }}</p>
           </div>
-          @if (anomalies(); as anom) {
-            <app-analytics-anomalies [data]="anom" />
-          }
-          <app-analytics-export [selectedDays]="selectedDays()" />
-        </div>
+        } @else {
+          <app-analytics-insights-tab
+            [bounceRate]="bounceRate()"
+            [retention]="retention()"
+            [funnel]="funnel()"
+          />
+
+          <!-- Phase 3: Heatmap, Engagement, Content Ranking -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+            <div class="lg:col-span-2">
+              <app-analytics-heatmap [cells]="heatmap()" />
+            </div>
+            @if (engagement(); as eng) {
+              <app-analytics-engagement [data]="eng" />
+            }
+            <app-analytics-content-ranking [items]="contentRanking()" />
+          </div>
+
+          <!-- Future: Period Comparison, Anomalies, Export -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+            <div class="lg:col-span-2">
+              <app-analytics-period-comparison />
+            </div>
+            @if (anomalies(); as anom) {
+              <app-analytics-anomalies [data]="anom" />
+            }
+            <app-analytics-export [selectedDays]="selectedDays()" />
+          </div>
+        }
       }
     }
   } @else {

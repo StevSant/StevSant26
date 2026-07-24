@@ -3,20 +3,22 @@ RETURNS json
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   result json;
+  tz CONSTANT text := 'America/Guayaquil';
 BEGIN
   WITH daily_stats AS (
     SELECT
-      vs.started_at::date AS day,
+      (vs.started_at AT TIME ZONE tz)::date AS day,
       COUNT(DISTINCT pv.id) AS views,
       COUNT(DISTINCT vs.visitor_hash) AS visitors,
       COUNT(DISTINCT vs.visitor_hash) FILTER (WHERE vs.is_potential_recruiter) AS recruiters
     FROM public.visitor_session vs
     LEFT JOIN public.page_view pv ON pv.session_id = vs.id
     WHERE vs.started_at >= NOW() - (p_days || ' days')::interval
-    GROUP BY vs.started_at::date
+    GROUP BY (vs.started_at AT TIME ZONE tz)::date
   ),
   stats AS (
     SELECT
@@ -47,23 +49,23 @@ BEGIN
   referrer_anomalies AS (
     SELECT
       vs.referrer_source,
-      vs.started_at::date AS day,
+      (vs.started_at AT TIME ZONE tz)::date AS day,
       COUNT(*) AS session_count
     FROM public.visitor_session vs
     WHERE vs.started_at >= NOW() - (p_days || ' days')::interval
       AND vs.referrer_source IS NOT NULL
-    GROUP BY vs.referrer_source, vs.started_at::date
+    GROUP BY vs.referrer_source, (vs.started_at AT TIME ZONE tz)::date
     HAVING COUNT(*) >= 3
   ),
   geo_anomalies AS (
     SELECT
       vs.country,
-      vs.started_at::date AS day,
+      (vs.started_at AT TIME ZONE tz)::date AS day,
       COUNT(DISTINCT vs.visitor_hash) AS visitor_count
     FROM public.visitor_session vs
     WHERE vs.started_at >= NOW() - (p_days || ' days')::interval
       AND vs.country IS NOT NULL
-    GROUP BY vs.country, vs.started_at::date
+    GROUP BY vs.country, (vs.started_at AT TIME ZONE tz)::date
     HAVING COUNT(DISTINCT vs.visitor_hash) >= 3
   )
   SELECT json_build_object(

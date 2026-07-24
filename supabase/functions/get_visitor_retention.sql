@@ -3,9 +3,11 @@ RETURNS json
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   result json;
+  tz CONSTANT text := 'America/Guayaquil';
 BEGIN
   WITH visitor_visits AS (
     SELECT
@@ -45,14 +47,14 @@ BEGIN
       SELECT json_agg(daily_data ORDER BY day)
       FROM (
         SELECT
-          vs.started_at::date AS day,
+          (vs.started_at AT TIME ZONE tz)::date AS day,
           COUNT(DISTINCT vs.visitor_hash) AS total,
           COUNT(DISTINCT vs.visitor_hash) FILTER (WHERE pv.visitor_type = 'new') AS new_count,
           COUNT(DISTINCT vs.visitor_hash) FILTER (WHERE pv.visitor_type = 'returning') AS returning_count
         FROM public.visitor_session vs
         JOIN period_visitors pv ON pv.visitor_hash = vs.visitor_hash
         WHERE vs.started_at >= NOW() - (p_days || ' days')::interval
-        GROUP BY vs.started_at::date
+        GROUP BY (vs.started_at AT TIME ZONE tz)::date
       ) daily_data
     )
   ) INTO result

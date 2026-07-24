@@ -8,49 +8,79 @@ RETURNS json
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   result json;
+  tz CONSTANT text := 'America/Guayaquil';
 BEGIN
-  WITH period_a AS (
+  -- Session-level metrics (bounce_rate, avg session duration) are computed from a
+  -- sessions-only CTE, one row per session, to avoid the page_view/cv_download
+  -- JOIN fanout that previously multiplied each session by its page-view count.
+  -- Page-view and CV-download counts are computed separately and joined as scalars.
+  WITH sess_a AS (
     SELECT
-      COUNT(DISTINCT pv.id) AS total_views,
-      COUNT(DISTINCT vs.visitor_hash) AS unique_visitors,
-      COUNT(DISTINCT vs.visitor_hash) FILTER (WHERE vs.is_potential_recruiter) AS recruiters,
-      COUNT(DISTINCT cd.id) AS cv_downloads,
-      AVG(EXTRACT(EPOCH FROM (vs.last_seen_at::timestamptz - vs.started_at::timestamptz)))::integer AS avg_duration,
-      COUNT(*) FILTER (WHERE vs.total_page_views <= 1)::numeric / NULLIF(COUNT(*), 0)::numeric * 100 AS bounce_rate
+      vs.id,
+      vs.visitor_hash,
+      vs.is_potential_recruiter,
+      vs.total_page_views,
+      COALESCE((SELECT SUM(COALESCE(pv.duration_seconds, 0))
+                FROM public.page_view pv WHERE pv.session_id = vs.id), 0) AS session_dur
     FROM public.visitor_session vs
-    LEFT JOIN public.page_view pv ON pv.session_id = vs.id
-    LEFT JOIN public.cv_download cd ON cd.session_id = vs.id
-    WHERE vs.started_at::date BETWEEN p_start_a AND p_end_a
+    WHERE (vs.started_at AT TIME ZONE tz)::date BETWEEN p_start_a AND p_end_a
+  ),
+  sess_b AS (
+    SELECT
+      vs.id,
+      vs.visitor_hash,
+      vs.is_potential_recruiter,
+      vs.total_page_views,
+      COALESCE((SELECT SUM(COALESCE(pv.duration_seconds, 0))
+                FROM public.page_view pv WHERE pv.session_id = vs.id), 0) AS session_dur
+    FROM public.visitor_session vs
+    WHERE (vs.started_at AT TIME ZONE tz)::date BETWEEN p_start_b AND p_end_b
+  ),
+  period_a AS (
+    SELECT
+      (SELECT COUNT(*) FROM public.page_view pv
+         JOIN public.visitor_session vs ON vs.id = pv.session_id
+         WHERE (vs.started_at AT TIME ZONE tz)::date BETWEEN p_start_a AND p_end_a) AS total_views,
+      COUNT(DISTINCT s.visitor_hash) AS unique_visitors,
+      COUNT(DISTINCT s.visitor_hash) FILTER (WHERE s.is_potential_recruiter) AS recruiters,
+      (SELECT COUNT(*) FROM public.cv_download cd
+         JOIN public.visitor_session vs ON vs.id = cd.session_id
+         WHERE (vs.started_at AT TIME ZONE tz)::date BETWEEN p_start_a AND p_end_a) AS cv_downloads,
+      COALESCE(ROUND(AVG(s.session_dur) FILTER (WHERE s.session_dur > 0))::integer, 0) AS avg_duration,
+      ROUND(COUNT(*) FILTER (WHERE s.total_page_views <= 1)::numeric / NULLIF(COUNT(*), 0)::numeric * 100, 1) AS bounce_rate
+    FROM sess_a s
   ),
   period_b AS (
     SELECT
-      COUNT(DISTINCT pv.id) AS total_views,
-      COUNT(DISTINCT vs.visitor_hash) AS unique_visitors,
-      COUNT(DISTINCT vs.visitor_hash) FILTER (WHERE vs.is_potential_recruiter) AS recruiters,
-      COUNT(DISTINCT cd.id) AS cv_downloads,
-      AVG(EXTRACT(EPOCH FROM (vs.last_seen_at::timestamptz - vs.started_at::timestamptz)))::integer AS avg_duration,
-      COUNT(*) FILTER (WHERE vs.total_page_views <= 1)::numeric / NULLIF(COUNT(*), 0)::numeric * 100 AS bounce_rate
-    FROM public.visitor_session vs
-    LEFT JOIN public.page_view pv ON pv.session_id = vs.id
-    LEFT JOIN public.cv_download cd ON cd.session_id = vs.id
-    WHERE vs.started_at::date BETWEEN p_start_b AND p_end_b
+      (SELECT COUNT(*) FROM public.page_view pv
+         JOIN public.visitor_session vs ON vs.id = pv.session_id
+         WHERE (vs.started_at AT TIME ZONE tz)::date BETWEEN p_start_b AND p_end_b) AS total_views,
+      COUNT(DISTINCT s.visitor_hash) AS unique_visitors,
+      COUNT(DISTINCT s.visitor_hash) FILTER (WHERE s.is_potential_recruiter) AS recruiters,
+      (SELECT COUNT(*) FROM public.cv_download cd
+         JOIN public.visitor_session vs ON vs.id = cd.session_id
+         WHERE (vs.started_at AT TIME ZONE tz)::date BETWEEN p_start_b AND p_end_b) AS cv_downloads,
+      COALESCE(ROUND(AVG(s.session_dur) FILTER (WHERE s.session_dur > 0))::integer, 0) AS avg_duration,
+      ROUND(COUNT(*) FILTER (WHERE s.total_page_views <= 1)::numeric / NULLIF(COUNT(*), 0)::numeric * 100, 1) AS bounce_rate
+    FROM sess_b s
   ),
   daily_a AS (
-    SELECT vs.started_at::date AS day, COUNT(DISTINCT pv.id) AS views
+    SELECT (vs.started_at AT TIME ZONE tz)::date AS day, COUNT(pv.id) AS views
     FROM public.visitor_session vs
     LEFT JOIN public.page_view pv ON pv.session_id = vs.id
-    WHERE vs.started_at::date BETWEEN p_start_a AND p_end_a
-    GROUP BY vs.started_at::date
+    WHERE (vs.started_at AT TIME ZONE tz)::date BETWEEN p_start_a AND p_end_a
+    GROUP BY (vs.started_at AT TIME ZONE tz)::date
   ),
   daily_b AS (
-    SELECT vs.started_at::date AS day, COUNT(DISTINCT pv.id) AS views
+    SELECT (vs.started_at AT TIME ZONE tz)::date AS day, COUNT(pv.id) AS views
     FROM public.visitor_session vs
     LEFT JOIN public.page_view pv ON pv.session_id = vs.id
-    WHERE vs.started_at::date BETWEEN p_start_b AND p_end_b
-    GROUP BY vs.started_at::date
+    WHERE (vs.started_at AT TIME ZONE tz)::date BETWEEN p_start_b AND p_end_b
+    GROUP BY (vs.started_at AT TIME ZONE tz)::date
   )
   SELECT json_build_object(
     'period_a', (SELECT row_to_json(period_a) FROM period_a),

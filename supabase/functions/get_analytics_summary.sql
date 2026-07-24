@@ -8,19 +8,23 @@ CREATE OR REPLACE FUNCTION get_analytics_summary(
 RETURNS JSON
 LANGUAGE plpgsql
 SECURITY INVOKER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   result JSON;
   start_date TIMESTAMPTZ;
+  tz CONSTANT text := 'America/Guayaquil';
+  today_local DATE;
 BEGIN
   start_date := NOW() - (p_days || ' days')::INTERVAL;
+  today_local := (NOW() AT TIME ZONE tz)::date;
 
   SELECT json_build_object(
     'total_views', (SELECT COUNT(*) FROM page_view WHERE created_at >= start_date),
     'unique_visitors', (SELECT COUNT(DISTINCT visitor_hash) FROM visitor_session WHERE started_at >= start_date),
     'potential_recruiters', (SELECT COUNT(DISTINCT visitor_hash) FROM visitor_session WHERE started_at >= start_date AND is_potential_recruiter = TRUE),
-    'views_today', (SELECT COUNT(*) FROM page_view WHERE created_at >= CURRENT_DATE),
-    'visitors_today', (SELECT COUNT(DISTINCT vs.visitor_hash) FROM visitor_session vs JOIN page_view pv ON pv.session_id = vs.id WHERE pv.created_at >= CURRENT_DATE),
+    'views_today', (SELECT COUNT(*) FROM page_view WHERE (created_at AT TIME ZONE tz)::date = today_local),
+    'visitors_today', (SELECT COUNT(DISTINCT vs.visitor_hash) FROM visitor_session vs JOIN page_view pv ON pv.session_id = vs.id WHERE (pv.created_at AT TIME ZONE tz)::date = today_local),
     'avg_session_duration', (
       SELECT COALESCE(ROUND(AVG(session_dur)::numeric, 0), 0)
       FROM (
@@ -79,10 +83,10 @@ BEGIN
     'daily_views', (
       SELECT COALESCE(json_agg(row_to_json(t)), '[]'::json)
       FROM (
-        SELECT DATE(created_at) as date, COUNT(*) as views
+        SELECT (created_at AT TIME ZONE tz)::date as date, COUNT(*) as views
         FROM page_view
         WHERE created_at >= start_date
-        GROUP BY DATE(created_at)
+        GROUP BY (created_at AT TIME ZONE tz)::date
         ORDER BY date ASC
       ) t
     ),
@@ -118,7 +122,7 @@ BEGIN
       SELECT COUNT(*) FROM cv_download WHERE created_at >= start_date
     ),
     'cv_downloads_today', (
-      SELECT COUNT(*) FROM cv_download WHERE created_at >= CURRENT_DATE
+      SELECT COUNT(*) FROM cv_download WHERE (created_at AT TIME ZONE tz)::date = today_local
     ),
     'cv_downloads_breakdown', (
       SELECT COALESCE(json_agg(row_to_json(t)), '[]'::json)
