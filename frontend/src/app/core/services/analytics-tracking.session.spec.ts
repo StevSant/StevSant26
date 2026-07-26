@@ -14,6 +14,7 @@ describe('AnalyticsTrackingService — cross-tab session identity', () => {
   const insert = vi.fn().mockResolvedValue({ error: null });
   const from = vi.fn().mockReturnValue({ insert });
   const rpc = vi.fn().mockResolvedValue({ error: null, data: 1 });
+  const getSession = vi.fn().mockResolvedValue({ data: { session: null } });
 
   /** One shared store standing in for the browser-wide localStorage. */
   const createStorage = (): Storage => {
@@ -36,6 +37,7 @@ describe('AnalyticsTrackingService — cross-tab session identity', () => {
     insert.mockClear();
     from.mockClear();
     rpc.mockClear();
+    getSession.mockClear().mockResolvedValue({ data: { session: null } });
 
     // Residential ISP so the datacenter bot filter does not short-circuit init.
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({
@@ -46,7 +48,10 @@ describe('AnalyticsTrackingService — cross-tab session identity', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: PLATFORM_ID, useValue: 'browser' },
-        { provide: SupabaseClientService, useValue: { client: { from, rpc } } },
+        {
+          provide: SupabaseClientService,
+          useValue: { client: { from, rpc, auth: { getSession } } },
+        },
       ],
     });
   });
@@ -144,5 +149,36 @@ describe('AnalyticsTrackingService — cross-tab session identity', () => {
     await newTab().initSession();
 
     expect(insert.mock.calls[1][0].visitor_hash).toBe(insert.mock.calls[0][0].visitor_hash);
+  });
+
+  it('does not track the owner while the dashboard is signed in', async () => {
+    getSession.mockResolvedValue({ data: { session: { user: { id: 'owner' } } } });
+
+    await newTab().initSession();
+
+    expect(insert).not.toHaveBeenCalled();
+    expect(localStorage.getItem('analytics_session_id')).toBeNull();
+  });
+
+  it('keeps excluding the owner after signing out of the dashboard', async () => {
+    getSession.mockResolvedValue({ data: { session: { user: { id: 'owner' } } } });
+    await newTab().initSession();
+
+    // Signed out: no auth session, but still the owner's browser.
+    getSession.mockResolvedValue({ data: { session: null } });
+    await newTab().initSession();
+
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it('resumes tracking the owner browser when ?tracking=on is used', async () => {
+    localStorage.setItem('analytics_exclude_owner', '1');
+    const search = vi.spyOn(window, 'location', 'get');
+    search.mockReturnValue({ ...window.location, search: '?tracking=on' } as Location);
+
+    await newTab().initSession();
+
+    expect(insert).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('analytics_exclude_owner')).toBeNull();
   });
 });

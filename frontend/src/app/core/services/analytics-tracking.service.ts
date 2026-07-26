@@ -158,6 +158,9 @@ export class AnalyticsTrackingService {
   /** True when the current user-agent is a bot/crawler — tracking is skipped entirely */
   private isBot = false;
 
+  /** True when this browser belongs to the site owner — tracking is skipped entirely */
+  private isOwner = false;
+
   /**
    * Identifies this tab within the shared open-tab registry. Sessions span every
    * tab of the browser, so presence may only end when the last tab deregisters.
@@ -220,6 +223,12 @@ export class AnalyticsTrackingService {
    */
   async initSession(referrer?: string): Promise<void> {
     if (!isPlatformBrowser(this.platformId) || this.isBot) return;
+
+    // The site owner browsing their own portfolio is not a visitor.
+    if (await this.isOwnerTraffic()) {
+      this.isOwner = true;
+      return;
+    }
 
     const visitorHash = this.generateVisitorHash();
 
@@ -426,7 +435,7 @@ export class AnalyticsTrackingService {
    * Called once from the portfolio layout component.
    */
   setupPageLifecycleListeners(): void {
-    if (!isPlatformBrowser(this.platformId) || this.isBot) return;
+    if (!isPlatformBrowser(this.platformId) || this.isBot || this.isOwner) return;
 
     // Join the shared registry so this tab counts towards keeping the session live.
     this.registerTab();
@@ -474,7 +483,7 @@ export class AnalyticsTrackingService {
     fileName?: string;
     language?: string;
   }): Promise<void> {
-    if (!isPlatformBrowser(this.platformId) || this.isBot) return;
+    if (!isPlatformBrowser(this.platformId) || this.isBot || this.isOwner) return;
 
     try {
       await this.client.client.from('cv_download').insert({
@@ -832,6 +841,53 @@ export class AnalyticsTrackingService {
   }
 
   // ==================== PRIVATE HELPERS (continued) ====================
+
+  /**
+   * Whether this browser belongs to the site owner, whose own visits should not
+   * appear in the analytics.
+   *
+   * Detected from the presence of a Supabase auth session: only the owner can
+   * sign in, and the dashboard shares an origin (and therefore localStorage)
+   * with the public portfolio, so a portfolio tab can tell that the admin panel
+   * is signed in — the exact "same browser, second tab" case that used to be
+   * recorded as a stranger.
+   *
+   * The result is latched into localStorage so the exclusion also holds after
+   * signing out, when the auth session is gone but it is still the owner's
+   * browser. Visiting with `?tracking=on` clears the latch, so the owner can
+   * still verify that tracking works.
+   */
+  private async isOwnerTraffic(): Promise<boolean> {
+    if (this.getQueryParam('tracking') === 'on') {
+      try {
+        localStorage.removeItem('analytics_exclude_owner');
+      } catch {
+        // Ignore
+      }
+      return false;
+    }
+
+    try {
+      if (localStorage.getItem('analytics_exclude_owner') === '1') return true;
+    } catch {
+      // localStorage may be unavailable — fall through to the auth check
+    }
+
+    try {
+      const { data } = await this.client.client.auth.getSession();
+      if (!data?.session) return false;
+    } catch {
+      // No auth client available (or it threw) — treat as a normal visitor
+      return false;
+    }
+
+    try {
+      localStorage.setItem('analytics_exclude_owner', '1');
+    } catch {
+      // Ignore
+    }
+    return true;
+  }
 
   /**
    * Generate a simple visitor hash based on available browser information.
