@@ -1012,6 +1012,10 @@
       "csv": "Exportar CSV",
       "report": "Reporte HTML",
       "exporting": "Exportando..."
+    },
+    "dayGroup": {
+      "today": "Hoy",
+      "yesterday": "Ayer"
     }
   },
   "pagination": {

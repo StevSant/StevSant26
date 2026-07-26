@@ -10,10 +10,22 @@ import { ACTIVE_VISITOR_THRESHOLD_MS } from '@shared/config/analytics.config';
 import {
   formatDuration,
   formatPagePath,
+  getDayBucket,
   getDeviceIcon,
   getReferrerBadge,
   getCountryFlagEmoji,
 } from '../analytics-utils';
+
+/**
+ * A run of visitors that share the same last-visit calendar day.
+ * `bucket` is 'today' | 'yesterday' | an ISO date, or null when the current sort
+ * order is not chronological and day headers would be misleading.
+ */
+interface VisitorDayGroup {
+  bucket: string | null;
+  lastVisit: string | null;
+  visitors: UniqueVisitor[];
+}
 
 @Component({
   selector: 'app-analytics-visitors-tab',
@@ -90,6 +102,34 @@ export class AnalyticsVisitorsTabComponent implements OnDestroy {
     const all = this.sortedVisitors();
     const start = (this.visitorPage() - 1) * this.visitorPageSize;
     return all.slice(start, start + this.visitorPageSize);
+  });
+
+  /**
+   * Visitors split into calendar-day groups by last visit, so it is obvious at a
+   * glance who came today vs. yesterday vs. earlier.
+   *
+   * Day headers are only meaningful while the list is in chronological order, so
+   * for the other sort modes everything collapses into one unlabelled group
+   * (each row still shows its own last-visit stamp).
+   */
+  visitorDayGroups = computed<VisitorDayGroup[]>(() => {
+    const visitors = this.paginatedVisitors();
+
+    if (this.visitorSort() !== 'recent') {
+      return visitors.length ? [{ bucket: null, lastVisit: null, visitors }] : [];
+    }
+
+    const groups: VisitorDayGroup[] = [];
+    for (const visitor of visitors) {
+      const bucket = getDayBucket(visitor.last_visit);
+      const current = groups.at(-1);
+      if (current?.bucket === bucket) {
+        current.visitors.push(visitor);
+      } else {
+        groups.push({ bucket, lastVisit: visitor.last_visit, visitors: [visitor] });
+      }
+    }
+    return groups;
   });
 
   // Utility functions

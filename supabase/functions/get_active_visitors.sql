@@ -27,5 +27,6 @@ AS $$
     )
   ) ORDER BY last_seen_at DESC), '[]'::json)
   FROM public.visitor_session vs
-  WHERE last_seen_at >= p_threshold;
+  WHERE last_seen_at >= p_threshold
+    AND ended_at IS NULL;
 $$;

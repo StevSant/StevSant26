@@ -4,6 +4,20 @@ export const ACTIVE_VISITOR_THRESHOLD_MS = 5 * 60 * 1000; // 5 minutes
 /** Polling interval (ms) for active visitor count when Realtime is unavailable */
 export const ACTIVE_VISITOR_POLL_INTERVAL_MS = 30 * 1000; // 30 seconds
 
+/**
+ * How long (ms) a visitor session survives without activity before the next
+ * page view starts a fresh session. Sessions are shared across all tabs of the
+ * same browser, so this — not tab lifetime — is what bounds a session.
+ */
+export const SESSION_INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+
+/**
+ * How long (ms) a registered tab may go without refreshing its heartbeat before
+ * it is treated as gone. Covers tabs killed without firing `pagehide`
+ * (crash, force quit) so they can't keep a session live forever.
+ */
+export const TAB_REGISTRY_STALE_MS = 90 * 1000; // 3x the duration heartbeat
+
 /** Ignore interest engagements shorter than this (noise filter) */
 export const INTEREST_MIN_ENGAGEMENT_MS = 500;
 

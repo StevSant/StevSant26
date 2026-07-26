@@ -20,7 +20,10 @@ CREATE TABLE visitor_session (
   country TEXT,
   city TEXT,
   organization TEXT,
-  browser_language TEXT
+  browser_language TEXT,
+  -- Set when the visitor's last open tab goes away, so presence can drop
+  -- immediately instead of waiting out the 5-minute last_seen_at window.
+  ended_at TIMESTAMPTZ
 );
 
 -- Realtime UPDATE payloads must include the old record (used by the dashboard

@@ -131,3 +131,29 @@ export function getReferrerBadge(source: string): { label: string; classes: stri
   }
   return null;
 }
+
+/**
+ * Bucket a timestamp into a calendar-day group relative to now, using local
+ * time so the grouping matches what the viewer sees on their own clock.
+ *
+ * Returns 'today' / 'yesterday' for the two most recent days, otherwise an
+ * ISO date key (YYYY-MM-DD) that can be rendered as an absolute date.
+ */
+export function getDayBucket(date: string | Date): 'today' | 'yesterday' | string {
+  const value = new Date(date);
+  if (Number.isNaN(value.getTime())) return 'unknown';
+
+  const startOfDay = (d: Date): number =>
+    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+  const dayMs = 24 * 60 * 60 * 1000;
+  const diffDays = Math.round((startOfDay(new Date()) - startOfDay(value)) / dayMs);
+
+  if (diffDays === 0) return 'today';
+  if (diffDays === 1) return 'yesterday';
+
+  // Local ISO date (not toISOString, which would shift across the UTC boundary)
+  const month = `${value.getMonth() + 1}`.padStart(2, '0');
+  const day = `${value.getDate()}`.padStart(2, '0');
+  return `${value.getFullYear()}-${month}-${day}`;
+}

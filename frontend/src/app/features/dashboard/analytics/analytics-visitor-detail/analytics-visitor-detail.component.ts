@@ -143,10 +143,16 @@ export class AnalyticsVisitorDetailComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Hold the current page highlighted for its own (clamped) dwell time, then
+   * advance. The final page gets a full turn before `replaying` clears — the
+   * template only highlights while `replaying()` is true, so ending the replay
+   * in the same tick that reaches the last index would skip rendering it.
+   */
   private scheduleNextReplayStep(): void {
     const pages = this.journeyPages();
     const index = this.replayIndex();
-    if (!this.replaying() || index < 0 || index >= pages.length - 1) {
+    if (!this.replaying() || index < 0 || index >= pages.length) {
       this.replaying.set(false);
       return;
     }
@@ -158,6 +164,15 @@ export class AnalyticsVisitorDetailComponent implements OnInit, OnDestroy {
     );
 
     this.replayTimer = setTimeout(() => {
+      this.replayTimer = null;
+      if (!this.replaying()) return;
+
+      // Last page has had its turn — finish without moving past the end.
+      if (index >= pages.length - 1) {
+        this.replaying.set(false);
+        return;
+      }
+
       this.replayIndex.update((i) => i + 1);
       this.scheduleNextReplayStep();
     }, durationMs);

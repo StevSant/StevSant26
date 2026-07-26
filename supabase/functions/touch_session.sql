@@ -17,6 +17,7 @@ SET search_path = public, pg_temp
 AS $$
   UPDATE public.visitor_session
   SET last_seen_at = NOW(),
+      ended_at = NULL,
       total_page_views = COALESCE(p_page_views, total_page_views),
       is_potential_recruiter = COALESCE(p_is_recruiter, is_potential_recruiter)
   WHERE id = p_session_id;

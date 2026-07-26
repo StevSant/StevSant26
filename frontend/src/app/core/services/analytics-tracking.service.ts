@@ -3,7 +3,11 @@ import { isPlatformBrowser } from '@angular/common';
 import { SupabaseClientService } from './supabase-client.service';
 import { environment } from '../../../environments/environment';
 import { ElementEngagementDelta } from '../models/entities/analytics.model';
-import { INTEREST_FLUSH_INTERVAL_MS } from '@shared/config/analytics.config';
+import {
+  INTEREST_FLUSH_INTERVAL_MS,
+  SESSION_INACTIVITY_TIMEOUT_MS,
+  TAB_REGISTRY_STALE_MS,
+} from '@shared/config/analytics.config';
 
 /** Recruiter-indicative referrer domains or sources */
 const RECRUITER_REFERRERS = [
@@ -153,6 +157,12 @@ export class AnalyticsTrackingService {
 
   /** True when the current user-agent is a bot/crawler — tracking is skipped entirely */
   private isBot = false;
+
+  /**
+   * Identifies this tab within the shared open-tab registry. Sessions span every
+   * tab of the browser, so presence may only end when the last tab deregisters.
+   */
+  private readonly tabId = Math.random().toString(36).slice(2) + Date.now().toString(36);
 
   /** Batched element engagement deltas awaiting flush */
   private engagementQueue = new Map<string, ElementEngagementDelta>();
@@ -418,6 +428,9 @@ export class AnalyticsTrackingService {
   setupPageLifecycleListeners(): void {
     if (!isPlatformBrowser(this.platformId) || this.isBot) return;
 
+    // Join the shared registry so this tab counts towards keeping the session live.
+    this.registerTab();
+
     // visibilitychange fires when user switches tabs, minimizes browser, etc.
     // More reliable than beforeunload on mobile.
     document.addEventListener('visibilitychange', () => {
@@ -428,6 +441,9 @@ export class AnalyticsTrackingService {
         this.flushElementEngagementsKeepalive();
       } else if (document.visibilityState === 'visible') {
         // Resume: discount the hidden period, restart heartbeat, reset the timer.
+        // Re-register in case this tab was pruned as stale while backgrounded;
+        // the touch that follows clears any ended_at marker server-side.
+        this.refreshTabRegistration();
         this.resumeFromIdle();
         this.resetIdleTimer();
       }
@@ -435,8 +451,14 @@ export class AnalyticsTrackingService {
 
     // pagehide is the last reliable event before a page is discarded (iOS Safari)
     window.addEventListener('pagehide', () => {
-      this.flushCurrentDuration();
+      // Only the visitor's LAST tab ends the session. While another tab remains,
+      // touching keeps the session live; ending it would wrongly clear presence.
+      const isLastTab = this.unregisterTab() === 0;
+
+      this.flushCurrentDuration({ touchSession: !isLastTab });
       this.flushElementEngagementsKeepalive();
+
+      if (isLastTab) this.endSessionKeepalive();
     });
 
     // Start idle detection
@@ -591,7 +613,7 @@ export class AnalyticsTrackingService {
    * Called from visibility/lifecycle events — must be fast and non-blocking.
    * Also updates session last_seen_at to track exit time.
    */
-  private flushCurrentDuration(): void {
+  private flushCurrentDuration(options?: { touchSession?: boolean }): void {
     this.stopHeartbeat();
 
     if (!this.sessionId || !this.currentPageViewId || !this.currentPageStartTime) return;
@@ -599,7 +621,7 @@ export class AnalyticsTrackingService {
     const durationSeconds = this.getActiveDurationSeconds();
     if (durationSeconds <= 0 || durationSeconds === this.lastHeartbeatDuration) return;
 
-    this.sendKeepaliveUpdates(durationSeconds);
+    this.sendKeepaliveUpdates(durationSeconds, options);
     this.lastHeartbeatDuration = durationSeconds;
   }
 
@@ -609,7 +631,10 @@ export class AnalyticsTrackingService {
    * Posts to the PostgREST /rpc endpoints (the SECURITY DEFINER functions) —
    * anon has no direct UPDATE on these tables.
    */
-  private sendKeepaliveUpdates(durationSeconds: number): void {
+  private sendKeepaliveUpdates(
+    durationSeconds: number,
+    options?: { touchSession?: boolean },
+  ): void {
     const headers = {
       'Content-Type': 'application/json',
       apikey: environment.supabaseKey,
@@ -629,13 +654,17 @@ export class AnalyticsTrackingService {
         keepalive: true,
       }).catch(() => {});
 
-      // 2. Touch the session (updates last_seen_at = exit timestamp)
-      fetch(`${environment.supabaseUrl}/rest/v1/rpc/touch_session`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ p_session_id: this.sessionId }),
-        keepalive: true,
-      }).catch(() => {});
+      // 2. Touch the session (updates last_seen_at = exit timestamp).
+      // Skipped when the last tab is closing: touch_session clears ended_at, so
+      // racing it against end_session could resurrect the session as "active".
+      if (options?.touchSession !== false) {
+        fetch(`${environment.supabaseUrl}/rest/v1/rpc/touch_session`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ p_session_id: this.sessionId }),
+          keepalive: true,
+        }).catch(() => {});
+      }
     } catch {
       // Silently fail
     }
@@ -677,6 +706,9 @@ export class AnalyticsTrackingService {
     // Only update if page is visible and user is NOT idle
     if (document.visibilityState !== 'visible') return;
     if (this.isIdle) return;
+
+    // Prove this tab is still alive so the registry doesn't prune it as stale.
+    this.refreshTabRegistration();
 
     const durationSeconds = this.getActiveDurationSeconds();
     if (durationSeconds <= 0 || durationSeconds === this.lastHeartbeatDuration) return;
@@ -940,10 +972,33 @@ export class AnalyticsTrackingService {
     return { deviceType, browser, os };
   }
 
-  // Session storage helpers (sessionStorage, not cookies)
+  // ==================== SESSION STORAGE (shared across tabs) ====================
+  //
+  // Session state lives in localStorage, not sessionStorage: sessionStorage is
+  // scoped to a single tab, so opening the portfolio in a second tab used to
+  // create a whole extra visitor_session — the same person showed up twice in
+  // the live visitor list and inflated the session count. localStorage is shared
+  // across tabs of the same browser, so every tab joins the same session and
+  // SESSION_INACTIVITY_TIMEOUT_MS (not tab lifetime) is what ends it.
+
+  /**
+   * Return the stored session id, or null when there is none or it has gone
+   * stale (no activity for SESSION_INACTIVITY_TIMEOUT_MS). A stale session is
+   * cleared so the caller creates a fresh one.
+   */
   private getStoredSessionId(): string | null {
     try {
-      return sessionStorage.getItem('analytics_session_id');
+      const id = localStorage.getItem('analytics_session_id');
+      if (!id) return null;
+
+      const lastActivity = parseInt(localStorage.getItem('analytics_session_activity') || '0', 10);
+      if (!lastActivity || Date.now() - lastActivity > SESSION_INACTIVITY_TIMEOUT_MS) {
+        this.clearStoredSession();
+        return null;
+      }
+
+      this.markSessionActivity();
+      return id;
     } catch {
       return null;
     }
@@ -951,7 +1006,17 @@ export class AnalyticsTrackingService {
 
   private storeSessionId(id: string): void {
     try {
-      sessionStorage.setItem('analytics_session_id', id);
+      localStorage.setItem('analytics_session_id', id);
+      this.markSessionActivity();
+    } catch {
+      // Ignore
+    }
+  }
+
+  /** Refresh the session's activity stamp so the inactivity window slides. */
+  private markSessionActivity(): void {
+    try {
+      localStorage.setItem('analytics_session_activity', Date.now().toString());
     } catch {
       // Ignore
     }
@@ -959,7 +1024,7 @@ export class AnalyticsTrackingService {
 
   private getStoredPageCount(): number {
     try {
-      return parseInt(sessionStorage.getItem('analytics_page_count') || '0', 10);
+      return parseInt(localStorage.getItem('analytics_page_count') || '0', 10);
     } catch {
       return 0;
     }
@@ -967,9 +1032,91 @@ export class AnalyticsTrackingService {
 
   private storePageCount(count: number): void {
     try {
-      sessionStorage.setItem('analytics_page_count', count.toString());
+      localStorage.setItem('analytics_page_count', count.toString());
+      this.markSessionActivity();
     } catch {
       // Ignore
+    }
+  }
+
+  // ==================== OPEN-TAB REGISTRY ====================
+  //
+  // Presence must drop when the visitor's LAST tab goes away — but a session is
+  // shared across tabs, so one tab closing is not the end of the session. Each
+  // tab registers itself in localStorage and deregisters on pagehide; only when
+  // the registry empties does the session get marked ended.
+
+  /** Add this tab to the shared registry, pruning any tabs that died silently. */
+  private registerTab(): void {
+    this.updateTabRegistry((tabs) => {
+      tabs.set(this.tabId, Date.now());
+    });
+  }
+
+  /** Keep this tab's entry fresh so it is not pruned as stale. */
+  private refreshTabRegistration(): void {
+    this.registerTab();
+  }
+
+  /**
+   * Remove this tab from the registry.
+   * @returns how many other tabs are still open.
+   */
+  private unregisterTab(): number {
+    let remaining = 0;
+    this.updateTabRegistry((tabs) => {
+      tabs.delete(this.tabId);
+      remaining = tabs.size;
+    });
+    return remaining;
+  }
+
+  /**
+   * Read, prune, mutate and write back the tab registry.
+   * Entries older than TAB_REGISTRY_STALE_MS are dropped — they belong to tabs
+   * that were killed without firing `pagehide`.
+   */
+  private updateTabRegistry(mutate: (tabs: Map<string, number>) => void): void {
+    try {
+      const tabs = new Map<string, number>();
+      const raw = localStorage.getItem('analytics_open_tabs');
+
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, number>;
+        const cutoff = Date.now() - TAB_REGISTRY_STALE_MS;
+        for (const [id, ts] of Object.entries(parsed)) {
+          if (typeof ts === 'number' && ts >= cutoff) tabs.set(id, ts);
+        }
+      }
+
+      mutate(tabs);
+      localStorage.setItem('analytics_open_tabs', JSON.stringify(Object.fromEntries(tabs)));
+    } catch {
+      // localStorage may be unavailable (private mode / quota) — ignore
+    }
+  }
+
+  /**
+   * Mark the session as ended via fetch+keepalive, so presence clears as soon
+   * as the visitor's last tab closes instead of waiting out the 5-minute
+   * last_seen_at threshold.
+   */
+  private endSessionKeepalive(): void {
+    if (!this.sessionId) return;
+
+    try {
+      fetch(`${environment.supabaseUrl}/rest/v1/rpc/end_session`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: environment.supabaseKey,
+          Authorization: `Bearer ${environment.supabaseKey}`,
+        },
+        body: JSON.stringify({ p_session_id: this.sessionId }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      // Silently fail — analytics should never break the portfolio
     }
   }
 
@@ -1141,10 +1288,11 @@ export class AnalyticsTrackingService {
     this.sessionId = null;
     this.currentPageViewId = null;
     try {
-      sessionStorage.removeItem('analytics_session_id');
-      sessionStorage.removeItem('analytics_page_count');
+      localStorage.removeItem('analytics_session_id');
+      localStorage.removeItem('analytics_page_count');
+      localStorage.removeItem('analytics_session_activity');
     } catch {
-      /* sessionStorage may be unavailable */
+      /* localStorage may be unavailable */
     }
   }
 }

@@ -85,12 +85,14 @@ BEGIN
         SELECT 1 FROM visitor_session vs
         WHERE vs.visitor_hash = p_visitor_hash
           AND vs.last_seen_at >= NOW() - INTERVAL '5 minutes'
+          AND vs.ended_at IS NULL
       )
     ), false),
     'active_session_id', (
       SELECT vs.id FROM visitor_session vs
       WHERE vs.visitor_hash = p_visitor_hash
         AND vs.last_seen_at >= NOW() - INTERVAL '5 minutes'
+          AND vs.ended_at IS NULL
       ORDER BY vs.last_seen_at DESC
       LIMIT 1
     ),
@@ -100,6 +102,7 @@ BEGIN
       JOIN page_view pv ON pv.session_id = vs.id
       WHERE vs.visitor_hash = p_visitor_hash
         AND vs.last_seen_at >= NOW() - INTERVAL '5 minutes'
+          AND vs.ended_at IS NULL
       ORDER BY pv.created_at DESC
       LIMIT 1
     ),
