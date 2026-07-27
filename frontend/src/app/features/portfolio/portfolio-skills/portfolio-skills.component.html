@@ -114,10 +114,10 @@
                         @for (filled of data.getStarArray(skill.calculatedLevel); track $index) {
                           <mat-icon
                             class="text-[12px]"
-                            [ngClass]="
-                              filled ? 'text-(--color-accent)' : 'text-(--color-border-primary)'
+                            [style.color]="
+                              filled ? 'var(--color-accent)' : 'var(--color-border-primary)'
                             "
-                            [style.font-variation-settings]="filled ? 'FILL 1' : 'FILL 0'"
+                            [style.font-variation-settings]="filled ? '\'FILL\' 1' : '\'FILL\' 0'"
                             >star</mat-icon
                           >
                         }
@@ -179,10 +179,10 @@
                           @for (filled of data.getStarArray(skill.calculatedLevel); track $index) {
                             <mat-icon
                               class="text-[16px]"
-                              [ngClass]="
-                                filled ? 'text-(--color-accent)' : 'text-(--color-border-primary)'
+                              [style.color]="
+                                filled ? 'var(--color-accent)' : 'var(--color-border-primary)'
                               "
-                              [style.font-variation-settings]="filled ? 'FILL 1' : 'FILL 0'"
+                              [style.font-variation-settings]="filled ? '\'FILL\' 1' : '\'FILL\' 0'"
                               >star</mat-icon
                             >
                           }
