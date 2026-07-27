@@ -26,6 +26,7 @@
 \ir proyects/mesaya/projects.sql
 \ir proyects/rosetta_script/projects.sql
 \ir proyects/rosetta_bot/projects.sql
+\ir proyects/hiresense/projects.sql
 
 -- ─── 5. Skill Usages (depend on projects + skill + language)─
 \ir proyects/streamflow/skill_usages.sql
@@ -34,6 +35,7 @@
 \ir proyects/mesaya/skill_usages.sql
 \ir proyects/rosetta_script/skill_usages.sql
 \ir proyects/rosetta_bot/skill_usages.sql
+\ir proyects/hiresense/skill_usages.sql
 
 -- ─── 6. Content Sections (depend on projects + language) ────
 \ir proyects/streamflow/content_sections.sql
@@ -42,3 +44,4 @@
 \ir proyects/mesaya/content_sections.sql
 \ir proyects/rosetta_script/content_sections.sql
 \ir proyects/rosetta_bot/content_sections.sql
+\ir proyects/hiresense/content_sections.sql
