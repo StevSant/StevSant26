@@ -13,7 +13,6 @@ import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directiv
 import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
 import { Experience } from '@core/models';
 import { parseLocalDate } from '@shared/utils/parse-local-date.util';
-import { countMonthsBetween } from '@shared/utils/count-months-between.util';
 import { MatIcon } from '@angular/material/icon';
 import { PortfolioTimelineSkeletonComponent } from '@shared/components/portfolio-timeline-skeleton/portfolio-timeline-skeleton.component';
 
@@ -84,25 +83,7 @@ export class PortfolioExperienceComponent implements OnInit {
   }
 
   getDuration(exp: Experience): string {
-    if (!exp.start_date) return '';
-    const start = parseLocalDate(exp.start_date);
-    const end = exp.end_date ? parseLocalDate(exp.end_date) : new Date();
-    let months = countMonthsBetween(start, end);
-    if (months < 1) months = 1;
-    const years = Math.floor(months / 12);
-    const remainingMonths = months % 12;
-    const lang = this.data.currentLang();
-    if (years > 0 && remainingMonths > 0) {
-      return lang === 'es' ? `${years}a ${remainingMonths}m` : `${years}y ${remainingMonths}m`;
-    }
-    if (years > 0) {
-      return lang === 'es'
-        ? `${years} ${years === 1 ? 'año' : 'años'}`
-        : `${years} ${years === 1 ? 'year' : 'years'}`;
-    }
-    return lang === 'es'
-      ? `${remainingMonths} ${remainingMonths === 1 ? 'mes' : 'meses'}`
-      : `${remainingMonths} ${remainingMonths === 1 ? 'month' : 'months'}`;
+    return this.data.formatDuration(exp.start_date, exp.end_date);
   }
 
   getTooltip(exp: Experience): string {

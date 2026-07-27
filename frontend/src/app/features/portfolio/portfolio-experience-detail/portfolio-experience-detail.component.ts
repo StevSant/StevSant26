@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { PortfolioDataService } from '../services/portfolio-data.service';
@@ -13,7 +13,14 @@ import { MatIcon } from '@angular/material/icon';
 @Component({
   selector: 'app-portfolio-experience-detail',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslatePipe, PortfolioContentSectionsComponent, ImageGalleryComponent, MatIcon],
+  imports: [
+    CommonModule,
+    RouterModule,
+    TranslatePipe,
+    PortfolioContentSectionsComponent,
+    ImageGalleryComponent,
+    MatIcon,
+  ],
   templateUrl: './portfolio-experience-detail.component.html',
 })
 export class PortfolioExperienceDetailComponent implements OnInit {
@@ -28,8 +35,22 @@ export class PortfolioExperienceDetailComponent implements OnInit {
   documents = signal<Document[]>([]);
   showDocuments = signal(false);
 
+  /**
+   * Every role held at this company, newest first, including the one on screen.
+   * A single entry means there is no progression to show, so the block stays hidden.
+   */
+  rolesAtCompany = computed<Experience[]>(() => {
+    const exp = this.experience();
+    if (!exp) return [];
+    return this.data.getExperiencesByCompany(exp.company);
+  });
+
   toggleDocuments(): void {
-    this.showDocuments.update(v => !v);
+    this.showDocuments.update((v) => !v);
+  }
+
+  isOngoing(exp: Experience): boolean {
+    return !exp.end_date;
   }
 
   async ngOnInit(): Promise<void> {

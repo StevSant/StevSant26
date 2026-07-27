@@ -20,6 +20,7 @@ import {
 } from '@core/models';
 import { CrudService, TranslationDataService } from '@core/services';
 import { parseLocalDate } from '@shared/utils/parse-local-date.util';
+import { countMonthsBetween } from '@shared/utils/count-months-between.util';
 
 export interface SkillWithLevel extends Skill {
   calculatedLevel: number;
@@ -364,6 +365,40 @@ export class PortfolioDataService {
       return `${start} - ${present}`;
     }
     return `${start} - ${parseLocalDate(endDate).toLocaleDateString(locale, { month: 'short', year: 'numeric' })}`;
+  }
+
+  /** Human duration of a date span, e.g. "3 meses" or "2y 10m". Open spans run to today. */
+  formatDuration(startDate: string | null, endDate: string | null): string {
+    if (!startDate) return '';
+    const start = parseLocalDate(startDate);
+    const end = endDate ? parseLocalDate(endDate) : new Date();
+    const months = Math.max(1, countMonthsBetween(start, end));
+    const years = Math.floor(months / 12);
+    const remainingMonths = months % 12;
+    const lang = this.currentLang();
+
+    if (years > 0 && remainingMonths > 0) {
+      return lang === 'es' ? `${years}a ${remainingMonths}m` : `${years}y ${remainingMonths}m`;
+    }
+    if (years > 0) {
+      return lang === 'es'
+        ? `${years} ${years === 1 ? 'año' : 'años'}`
+        : `${years} ${years === 1 ? 'year' : 'years'}`;
+    }
+    return lang === 'es'
+      ? `${remainingMonths} ${remainingMonths === 1 ? 'mes' : 'meses'}`
+      : `${remainingMonths} ${remainingMonths === 1 ? 'month' : 'months'}`;
+  }
+
+  /** Every role held at one company, newest first — the company's career path. */
+  getExperiencesByCompany(company: string): Experience[] {
+    return this.experiences()
+      .filter((e) => e.company === company)
+      .sort((a, b) => {
+        const aStart = a.start_date ? parseLocalDate(a.start_date).getTime() : 0;
+        const bStart = b.start_date ? parseLocalDate(b.start_date).getTime() : 0;
+        return bStart - aStart;
+      });
   }
 
   /** Bulk-load all non-archived images and index by source */
