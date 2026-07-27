@@ -30,8 +30,11 @@
             {{ 'portfolio.filter.noResults' | translate }}
           </p>
         } @else {
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
-            @for (project of filteredProjects(); track project.id; let i = $index) {
+          <div
+            #grid
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 scroll-mt-24"
+          >
+            @for (project of pagedProjects(); track project.id; let i = $index) {
               <div
                 appScrollReveal
                 [revealDelay]="i * 100"
@@ -180,6 +183,13 @@
               </div>
             }
           </div>
+
+          <app-pagination
+            [totalItems]="filteredProjects().length"
+            [currentPage]="currentPage()"
+            [pageSize]="pageSize"
+            (pageChange)="onPageChange($event)"
+          />
         }
       }
     </div>

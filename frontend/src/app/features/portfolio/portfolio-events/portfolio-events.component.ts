@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, ElementRef, inject, OnInit, signal, computed, viewChild } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { PortfolioDataService } from '../services/portfolio-data.service';
@@ -13,6 +13,9 @@ import {
 import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
 import { ProgressiveImageComponent } from '@shared/components/progressive-image/progressive-image.component';
 import { PortfolioGridSkeletonComponent } from '@shared/components/portfolio-grid-skeleton/portfolio-grid-skeleton.component';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
+import { scrollToElement } from '@shared/utils/scroll-to-element.util';
+import { urlPageState } from '@shared/utils/url-page-state';
 
 @Component({
   selector: 'app-portfolio-events',
@@ -26,6 +29,7 @@ import { PortfolioGridSkeletonComponent } from '@shared/components/portfolio-gri
     ScrollRevealDirective,
     ProgressiveImageComponent,
     PortfolioGridSkeletonComponent,
+    PaginationComponent,
   ],
   templateUrl: './portfolio-events.component.html',
 })
@@ -36,6 +40,16 @@ export class PortfolioEventsComponent implements OnInit {
 
   searchText = signal('');
   selectedSkill = signal('');
+
+  private grid = viewChild<ElementRef<HTMLElement>>('grid');
+  private pageState = urlPageState();
+
+  readonly pageSize = 6;
+
+  totalPages = computed(() => Math.max(1, Math.ceil(this.filteredEvents().length / this.pageSize)));
+
+  /** The URL page, clamped so a hand-typed `?page=99` lands on the last page. */
+  currentPage = computed(() => Math.min(this.pageState.page(), this.totalPages()));
 
   skillFilterOptions = computed<FilterOption[]>(() => {
     return this.data.getAllSkillNames().map((name) => ({ label: name, value: name }));
@@ -71,12 +85,24 @@ export class PortfolioEventsComponent implements OnInit {
     return events;
   });
 
+  pagedEvents = computed(() => {
+    const start = (this.currentPage() - 1) * this.pageSize;
+    return this.filteredEvents().slice(start, start + this.pageSize);
+  });
+
   onSearchChange(text: string): void {
     this.searchText.set(text);
+    this.pageState.goToPage(1, true);
   }
 
   onSkillFilterChange(skill: string): void {
     this.selectedSkill.set(skill);
+    this.pageState.goToPage(1, true);
+  }
+
+  onPageChange(page: number): void {
+    this.pageState.goToPage(page);
+    scrollToElement(this.grid()?.nativeElement);
   }
 
   async ngOnInit(): Promise<void> {

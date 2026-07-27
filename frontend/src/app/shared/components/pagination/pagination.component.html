@@ -4,10 +4,11 @@
       {{ 'pagination.showing' | translate }} {{ startItem() }}–{{ endItem() }}
       {{ 'pagination.of' | translate }} {{ totalItems() }}
     </p>
-    <nav class="flex items-center gap-1">
+    <nav class="flex items-center gap-1" [attr.aria-label]="'pagination.label' | translate">
       <button
         (click)="previousPage()"
         [disabled]="currentPage() <= 1"
+        [attr.aria-label]="'pagination.previous' | translate"
         class="p-1.5 rounded-lg text-[var(--color-text-muted)] hover:bg-[var(--color-bg-secondary)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
       >
         <mat-icon class="text-[18px]">chevron_left</mat-icon>
@@ -19,6 +20,8 @@
         } @else {
           <button
             (click)="goToPage(page)"
+            [attr.aria-label]="('pagination.page' | translate) + ' ' + page"
+            [attr.aria-current]="page === currentPage() ? 'page' : null"
             [class]="
               page === currentPage()
                 ? 'w-8 h-8 rounded-lg text-sm font-medium bg-[var(--color-accent)] text-[var(--btn-primary-text)]'
@@ -33,6 +36,7 @@
       <button
         (click)="nextPage()"
         [disabled]="currentPage() >= totalPages()"
+        [attr.aria-label]="'pagination.next' | translate"
         class="p-1.5 rounded-lg text-[var(--color-text-muted)] hover:bg-[var(--color-bg-secondary)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
       >
         <mat-icon class="text-[18px]">chevron_right</mat-icon>

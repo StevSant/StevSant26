@@ -645,7 +645,10 @@
       "company": "Empresa",
       "category": "Categoría",
       "noResults": "No se encontraron resultados"
-    }
+    },
+    "careerAt": "Trayectoria en",
+    "currentRole": "Este rol",
+    "ongoing": "En curso"
   },
   "dashboardFilter": {
     "all": "Todos",
@@ -1021,6 +1024,10 @@
   "pagination": {
     "showing": "Mostrando",
     "of": "de",
-    "items": "elementos"
+    "items": "elementos",
+    "label": "Paginación",
+    "previous": "Página anterior",
+    "next": "Página siguiente",
+    "page": "Página"
   }
 }

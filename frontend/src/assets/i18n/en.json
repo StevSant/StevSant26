@@ -647,7 +647,10 @@
       "company": "Company",
       "category": "Category",
       "noResults": "No results found"
-    }
+    },
+    "careerAt": "Career at",
+    "currentRole": "This role",
+    "ongoing": "Ongoing"
   },
   "dashboardFilter": {
     "all": "All",
@@ -1023,6 +1026,10 @@
   "pagination": {
     "showing": "Showing",
     "of": "of",
-    "items": "items"
+    "items": "items",
+    "label": "Pagination",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page"
   }
 }
