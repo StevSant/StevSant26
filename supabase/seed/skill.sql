@@ -14,6 +14,12 @@ VALUES
 ('flask', (SELECT id FROM skill_category WHERE code = 'backend'), 3, NULL, NULL),
 ('fastapi', (SELECT id FROM skill_category WHERE code = 'backend'), 4, NULL, NULL),
 ('nestjs', (SELECT id FROM skill_category WHERE code = 'backend'), 5, NULL, NULL),
+('langgraph', (SELECT id FROM skill_category WHERE code = 'backend'), 13, NULL, NULL),
+('celery', (SELECT id FROM skill_category WHERE code = 'backend'), 14, NULL, NULL),
+('aws', (SELECT id FROM skill_category WHERE code = 'cloud'), 7, NULL, 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/amazonwebservices/amazonwebservices-plain-wordmark.svg'),
+('anthropic_claude', (SELECT id FROM skill_category WHERE code = 'cloud'), 8, NULL, NULL),
+('redis', (SELECT id FROM skill_category WHERE code = 'databases'), 7, NULL, 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/redis/redis-original.svg'),
+('grafana', (SELECT id FROM skill_category WHERE code = 'tools'), 15, NULL, 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/grafana/grafana-original.svg'),
 
 -- Frontend
 ('angular', (SELECT id FROM skill_category WHERE code = 'frontend'), 1, NULL, NULL),
@@ -854,4 +860,76 @@ VALUES
   (SELECT id FROM language WHERE code = 'en'),
   'Shell/Bash',
   'Command-line scripting and automation.'
+),
+(
+  (SELECT id FROM skill WHERE code = 'langgraph'),
+  (SELECT id FROM language WHERE code = 'es'),
+  'LangGraph',
+  'Orquestación de agentes con grafos de estado, checkpointing y streaming.'
+),
+(
+  (SELECT id FROM skill WHERE code = 'langgraph'),
+  (SELECT id FROM language WHERE code = 'en'),
+  'LangGraph',
+  'Agent orchestration with state graphs, checkpointing, and streaming.'
+),
+(
+  (SELECT id FROM skill WHERE code = 'celery'),
+  (SELECT id FROM language WHERE code = 'es'),
+  'Celery',
+  'Colas de tareas asíncronas y trabajos programados sobre Redis.'
+),
+(
+  (SELECT id FROM skill WHERE code = 'celery'),
+  (SELECT id FROM language WHERE code = 'en'),
+  'Celery',
+  'Asynchronous task queues and scheduled jobs backed by Redis.'
+),
+(
+  (SELECT id FROM skill WHERE code = 'aws'),
+  (SELECT id FROM language WHERE code = 'es'),
+  'AWS',
+  'Despliegue y operación en ECS, EC2, S3 y Amazon Connect, con infraestructura como código en CDK.'
+),
+(
+  (SELECT id FROM skill WHERE code = 'aws'),
+  (SELECT id FROM language WHERE code = 'en'),
+  'AWS',
+  'Deployment and operations on ECS, EC2, S3, and Amazon Connect, with infrastructure as code in CDK.'
+),
+(
+  (SELECT id FROM skill WHERE code = 'anthropic_claude'),
+  (SELECT id FROM language WHERE code = 'es'),
+  'Anthropic Claude',
+  'SDKs de Claude en producción: tool use, prompt caching, Batch API y Model Context Protocol.'
+),
+(
+  (SELECT id FROM skill WHERE code = 'anthropic_claude'),
+  (SELECT id FROM language WHERE code = 'en'),
+  'Anthropic Claude',
+  'Claude SDKs in production: tool use, prompt caching, Batch API, and Model Context Protocol.'
+),
+(
+  (SELECT id FROM skill WHERE code = 'redis'),
+  (SELECT id FROM language WHERE code = 'es'),
+  'Redis',
+  'Caché, rate limiting distribuido, locks y backend de colas.'
+),
+(
+  (SELECT id FROM skill WHERE code = 'redis'),
+  (SELECT id FROM language WHERE code = 'en'),
+  'Redis',
+  'Caching, distributed rate limiting, locks, and queue backend.'
+),
+(
+  (SELECT id FROM skill WHERE code = 'grafana'),
+  (SELECT id FROM language WHERE code = 'es'),
+  'Grafana',
+  'Dashboards y alertas sobre métricas de Prometheus y logs de Loki.'
+),
+(
+  (SELECT id FROM skill WHERE code = 'grafana'),
+  (SELECT id FROM language WHERE code = 'en'),
+  'Grafana',
+  'Dashboards and alerting over Prometheus metrics and Loki logs.'
 );

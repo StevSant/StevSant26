@@ -29,6 +29,7 @@
 \ir proyects/hiresense/projects.sql
 
 -- ─── 5. Skill Usages (depend on projects + skill + language)─
+\ir experiences/skill_usages.sql
 \ir proyects/streamflow/skill_usages.sql
 \ir proyects/hackathon/skill_usages.sql
 \ir proyects/centinela/skill_usages.sql
@@ -38,6 +39,7 @@
 \ir proyects/hiresense/skill_usages.sql
 
 -- ─── 6. Content Sections (depend on projects + language) ────
+\ir experiences/content_sections.sql
 \ir proyects/streamflow/content_sections.sql
 \ir proyects/hackathon/content_sections.sql
 \ir proyects/centinela/content_sections.sql
