@@ -13,14 +13,24 @@ INSERT INTO experience (
   company_image_url
 )
 VALUES (
+  'patrimore_ai_backend',
+  'Patrimore',
+  '2026-06-01',
+  NULL,
+  false,
+  true,
+  1,
+  'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTfeVOb49_J0z0q8rBw4hm_EdB5gsnqNQ1OdQ&s'
+),
+(
   'patrimore',
   'Patrimore',
   '2026-03-01',
   '2026-05-29',
   false,
   true,
-  1,
-  NULL
+  2,
+  'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTfeVOb49_J0z0q8rBw4hm_EdB5gsnqNQ1OdQ&s'
 ),
 (
   'club_ia_uleam',
@@ -29,7 +39,7 @@ VALUES (
   NULL,
   false,
   true,
-  2,
+  3,
   'https://media.licdn.com/dms/image/v2/D4E0BAQFQbfP6wYLPfQ/company-logo_200_200/B4EZpwVGiAKoAM-/0/1762821172224?e=1772064000&v=beta&t=os0g6Gz9W6DJMl_eV9OvaCuOS9lWRiBi5Tp3o6MsGHE'
 ),
 (
@@ -39,7 +49,7 @@ VALUES (
   NULL,
   false,
   true,
-  3,
+  4,
   NULL
 )
 ON CONFLICT (code) DO NOTHING;
@@ -54,7 +64,23 @@ INSERT INTO experience_translation (
 VALUES
 
 -- ======================
--- Patrimore
+-- Patrimore — AI Backend Engineer
+-- ======================
+(
+  (SELECT id FROM experience WHERE code = 'patrimore_ai_backend'),
+  (SELECT id FROM language WHERE code = 'es'),
+  'AI Backend Engineer',
+  'Ingeniero de backend enfocado en IA: diseño y construcción de servicios en FastAPI y Python asíncrono sobre PostgreSQL, con RAG en pgvector, caché y rate limiting distribuido en Redis, y agentes conversacionales con LangGraph y los SDKs de Anthropic (Claude, prompt caching, Batch API y Model Context Protocol). Escalamiento horizontal en AWS —ECS, EC2, S3 y Amazon Connect con CDK— junto a streaming SSE multi-worker, tareas asíncronas con Celery, autenticación con RBAC y observabilidad con OpenTelemetry, Prometheus y Grafana. También desarrollo interfaces internas en React y TypeScript e integraciones con Zoho CRM, Vitally y Plain.'
+),
+(
+  (SELECT id FROM experience WHERE code = 'patrimore_ai_backend'),
+  (SELECT id FROM language WHERE code = 'en'),
+  'AI Backend Engineer',
+  'AI-focused backend engineer: design and implementation of FastAPI and async Python services on PostgreSQL, with pgvector-based RAG, distributed caching and rate limiting on Redis, and conversational agents built with LangGraph and the Anthropic SDKs (Claude, prompt caching, Batch API, and Model Context Protocol). Horizontal scaling on AWS — ECS, EC2, S3, and Amazon Connect via CDK — along with multi-worker SSE streaming, async task processing with Celery, authentication with RBAC, and observability using OpenTelemetry, Prometheus, and Grafana. I also build internal React and TypeScript interfaces and integrations with Zoho CRM, Vitally, and Plain.'
+),
+
+-- ======================
+-- Patrimore — AI Agent Developer Intern
 -- ======================
 (
   (SELECT id FROM experience WHERE code = 'patrimore'),
