@@ -12,6 +12,8 @@ import {
 import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
 import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
 import { Experience } from '@core/models';
+import { parseLocalDate } from '@shared/utils/parse-local-date.util';
+import { countMonthsBetween } from '@shared/utils/count-months-between.util';
 import { MatIcon } from '@angular/material/icon';
 import { PortfolioTimelineSkeletonComponent } from '@shared/components/portfolio-timeline-skeleton/portfolio-timeline-skeleton.component';
 
@@ -74,7 +76,7 @@ export class PortfolioExperienceComponent implements OnInit {
 
   formatMonth(dateStr: string | null): string {
     if (!dateStr) return '';
-    const date = new Date(dateStr);
+    const date = parseLocalDate(dateStr);
     return date.toLocaleDateString(this.data.currentLang() === 'es' ? 'es-ES' : 'en-US', {
       month: 'short',
       year: 'numeric',
@@ -83,10 +85,9 @@ export class PortfolioExperienceComponent implements OnInit {
 
   getDuration(exp: Experience): string {
     if (!exp.start_date) return '';
-    const start = new Date(exp.start_date);
-    const end = exp.end_date ? new Date(exp.end_date) : new Date();
-    let months =
-      (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
+    const start = parseLocalDate(exp.start_date);
+    const end = exp.end_date ? parseLocalDate(exp.end_date) : new Date();
+    let months = countMonthsBetween(start, end);
     if (months < 1) months = 1;
     const years = Math.floor(months / 12);
     const remainingMonths = months % 12;

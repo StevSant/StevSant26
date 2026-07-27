@@ -19,6 +19,7 @@ import {
   getTranslation,
 } from '@core/models';
 import { CrudService, TranslationDataService } from '@core/services';
+import { parseLocalDate } from '@shared/utils/parse-local-date.util';
 
 export interface SkillWithLevel extends Skill {
   calculatedLevel: number;
@@ -116,12 +117,14 @@ export class PortfolioDataService {
       this.profile.set(data[0] as Profile);
     }
 
-    const { data: avatarImages } = await this.translationDataService.getImagesBySourceType('profile');
+    const { data: avatarImages } =
+      await this.translationDataService.getImagesBySourceType('profile');
     if (avatarImages && avatarImages.length > 0) {
       this.avatarUrl.set(avatarImages[0].url);
     }
 
-    const { data: bannerImages } = await this.translationDataService.getImagesBySourceType('profile_banner');
+    const { data: bannerImages } =
+      await this.translationDataService.getImagesBySourceType('profile_banner');
     if (bannerImages && bannerImages.length > 0) {
       this.bannerUrl.set(bannerImages[0].url);
     }
@@ -147,7 +150,7 @@ export class PortfolioDataService {
     if (data) {
       const all = data as Project[];
       this.allProjects.set(all);
-      this.projects.set(all.filter(p => p.parent_project_id == null));
+      this.projects.set(all.filter((p) => p.parent_project_id == null));
     }
   }
 
@@ -198,11 +201,13 @@ export class PortfolioDataService {
   private async loadSkillsWithLevels(): Promise<void> {
     const { data: skills } = await this.crudService
       .from('skill')
-      .select(`
+      .select(
+        `
         *,
         translations:skill_translation(*, language:language(*)),
         category:skill_category(*, translations:skill_category_translation(*, language:language(*)))
-      `)
+      `,
+      )
       .eq('is_archived', false)
       .order('position', { ascending: true });
 
@@ -211,9 +216,7 @@ export class PortfolioDataService {
       return;
     }
 
-    const { data: usages } = await this.crudService
-      .from('skill_usages')
-      .select('skill_id, level');
+    const { data: usages } = await this.crudService.from('skill_usages').select('skill_id, level');
 
     const levelMap = new Map<number, number>();
     if (usages) {
@@ -243,7 +246,10 @@ export class PortfolioDataService {
         ...skill,
         calculatedLevel,
         categoryName: skill.category
-          ? getTranslation<SkillCategoryTranslation>(skill.category.translations, this.currentLang())?.name
+          ? getTranslation<SkillCategoryTranslation>(
+              skill.category.translations,
+              this.currentLang(),
+            )?.name
           : undefined,
       };
 
@@ -272,8 +278,9 @@ export class PortfolioDataService {
     }
 
     // Sort categories by position to maintain consistent display order
-    const sortedCategories = Array.from(categoryMap.values())
-      .sort((a, b) => (a.position ?? 999) - (b.position ?? 999));
+    const sortedCategories = Array.from(categoryMap.values()).sort(
+      (a, b) => (a.position ?? 999) - (b.position ?? 999),
+    );
 
     this.skillCategories.set(sortedCategories);
   }
@@ -315,7 +322,7 @@ export class PortfolioDataService {
       return paragraphs
         .map(
           (p, i) =>
-            `<p style="margin-bottom: ${i < paragraphs.length - 1 ? '1.5rem' : '0'}">${p.replace(/\n/g, '<br>')}</p>`
+            `<p style="margin-bottom: ${i < paragraphs.length - 1 ? '1.5rem' : '0'}">${p.replace(/\n/g, '<br>')}</p>`,
         )
         .join('');
     } else {
@@ -340,18 +347,23 @@ export class PortfolioDataService {
   }
 
   getStarArray(level: number): boolean[] {
-    return Array(5).fill(false).map((_, i) => i < level);
+    return Array(5)
+      .fill(false)
+      .map((_, i) => i < level);
   }
 
   formatDateRange(startDate: string | null, endDate: string | null): string {
     if (!startDate) return '';
     const locale = this.currentLang() === 'es' ? 'es-ES' : 'en-US';
-    const start = new Date(startDate).toLocaleDateString(locale, { month: 'short', year: 'numeric' });
+    const start = parseLocalDate(startDate).toLocaleDateString(locale, {
+      month: 'short',
+      year: 'numeric',
+    });
     if (!endDate) {
       const present = this.currentLang() === 'es' ? 'Presente' : 'Present';
       return `${start} - ${present}`;
     }
-    return `${start} - ${new Date(endDate).toLocaleDateString(locale, { month: 'short', year: 'numeric' })}`;
+    return `${start} - ${parseLocalDate(endDate).toLocaleDateString(locale, { month: 'short', year: 'numeric' })}`;
   }
 
   /** Bulk-load all non-archived images and index by source */
@@ -383,13 +395,15 @@ export class PortfolioDataService {
   private async loadAllSkillUsages(): Promise<void> {
     const { data } = await this.crudService
       .from('skill_usages')
-      .select(`
+      .select(
+        `
         *,
         skill:skill(
           *,
           translations:skill_translation(*, language:language(*))
         )
-      `)
+      `,
+      )
       .eq('is_archived', false)
       .order('position', { ascending: true });
     if (data) {
@@ -457,12 +471,12 @@ export class PortfolioDataService {
 
   /** Find a project by ID (searches all projects including sub-projects) */
   getProjectById(id: number): Project | undefined {
-    return this.allProjects().find(p => p.id === id);
+    return this.allProjects().find((p) => p.id === id);
   }
 
   /** Get sub-projects for a parent project */
   getSubProjects(parentId: number): Project[] {
-    return this.allProjects().filter(p => p.parent_project_id === parentId);
+    return this.allProjects().filter((p) => p.parent_project_id === parentId);
   }
 
   /** Get projects linked to a source entity (e.g., competition, event, experience) */
@@ -472,28 +486,31 @@ export class PortfolioDataService {
     if (sourceType === 'competition') possibleTypes.push('competitions');
 
     return this.allProjects().filter(
-      p => possibleTypes.includes(p.source_type as string) && p.source_id === sourceId && !p.is_archived
+      (p) =>
+        possibleTypes.includes(p.source_type as string) &&
+        p.source_id === sourceId &&
+        !p.is_archived,
     );
   }
 
   /** Find an experience by ID */
   getExperienceById(id: number): Experience | undefined {
-    return this.experiences().find(e => e.id === id);
+    return this.experiences().find((e) => e.id === id);
   }
 
   /** Find an education by ID */
   getEducationById(id: number): Education | undefined {
-    return this.educations().find(e => e.id === id);
+    return this.educations().find((e) => e.id === id);
   }
 
   /** Find a competition by ID */
   getCompetitionById(id: number): Competition | undefined {
-    return this.competitions().find(c => c.id === id);
+    return this.competitions().find((c) => c.id === id);
   }
 
   /** Find an event by ID */
   getEventById(id: number): Event | undefined {
-    return this.events().find(e => e.id === id);
+    return this.events().find((e) => e.id === id);
   }
 
   /** Get skill usages for an entity */
@@ -607,7 +624,9 @@ export class PortfolioDataService {
   }
 
   /** Get skill names grouped by category, filtered to only a specific source type */
-  getGroupedSkillNamesBySourceType(sourceType: SourceType): { category: string; names: string[] }[] {
+  getGroupedSkillNamesBySourceType(
+    sourceType: SourceType,
+  ): { category: string; names: string[] }[] {
     const usedNames = new Set(this.getAllSkillNamesBySourceType(sourceType));
     if (usedNames.size === 0) return [];
 

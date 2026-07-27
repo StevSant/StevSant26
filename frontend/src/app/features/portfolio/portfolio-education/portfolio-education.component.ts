@@ -8,6 +8,8 @@ import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
 import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
 import { Education, EducationType } from '@core/models';
+import { parseLocalDate } from '@shared/utils/parse-local-date.util';
+import { countMonthsBetween } from '@shared/utils/count-months-between.util';
 import { MatIcon } from '@angular/material/icon';
 import { PortfolioTimelineSkeletonComponent } from '@shared/components/portfolio-timeline-skeleton/portfolio-timeline-skeleton.component';
 
@@ -99,15 +101,14 @@ export class PortfolioEducationComponent implements OnInit {
 
   formatYear(dateStr: string | null): string {
     if (!dateStr) return '';
-    return new Date(dateStr).getFullYear().toString();
+    return parseLocalDate(dateStr).getFullYear().toString();
   }
 
   getDuration(edu: Education): string {
     if (!edu.start_date) return '';
-    const start = new Date(edu.start_date);
-    const end = edu.end_date ? new Date(edu.end_date) : new Date();
-    const months =
-      (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
+    const start = parseLocalDate(edu.start_date);
+    const end = edu.end_date ? parseLocalDate(edu.end_date) : new Date();
+    const months = countMonthsBetween(start, end);
     const years = Math.floor(months / 12);
     const remainingMonths = months % 12;
     if (years > 0 && remainingMonths > 0) return `${years}a ${remainingMonths}m`;
