@@ -863,6 +863,8 @@
     "campaignAttributionTitle": "Atribución por campaña",
     "campaignAttributionHint": "Usa enlaces con campaña para saber cuántos visitantes llegaron desde cada vacante, grupo o publicación.",
     "visitorsShort": "visitantes",
+    "showAllCampaigns": "Ver todas las campañas",
+    "showFewerCampaigns": "Ver menos campañas",
     "recruiter": "Reclutador",
     "sessions": "Sesiones",
     "firstVisit": "Primera visita",

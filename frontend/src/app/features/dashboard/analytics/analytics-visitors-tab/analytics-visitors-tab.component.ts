@@ -74,6 +74,7 @@ export class AnalyticsVisitorsTabComponent implements OnDestroy {
   visitorSort = signal<string>('recent');
   visitorPage = signal(1);
   visitorPageSize = 10;
+  showAllCampaigns = signal(false);
   expandedVisitor = signal<string | null>(null);
   expandedVisitorTab = signal<'history' | 'pages'>('history');
   deletingVisitor = signal<string | null>(null);
@@ -117,6 +118,10 @@ export class AnalyticsVisitorsTabComponent implements OnDestroy {
     }
     return Array.from(summaries.values()).sort((a, b) => b.visitors - a.visitors);
   });
+
+  visibleCampaignSummaries = computed(() =>
+    this.showAllCampaigns() ? this.campaignSummaries() : this.campaignSummaries().slice(0, 6),
+  );
 
   sortedVisitors = computed(() => {
     const list = [...this.visitors()];

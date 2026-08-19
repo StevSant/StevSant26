@@ -865,6 +865,8 @@
     "campaignAttributionTitle": "Campaign attribution",
     "campaignAttributionHint": "Use campaign links to see how many visitors came from each job post, group, or share.",
     "visitorsShort": "visitors",
+    "showAllCampaigns": "Show all campaigns",
+    "showFewerCampaigns": "Show fewer campaigns",
     "recruiter": "Recruiter",
     "sessions": "Sessions",
     "firstVisit": "First visit",
