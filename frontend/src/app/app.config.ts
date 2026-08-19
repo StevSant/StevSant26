@@ -1,4 +1,10 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners, APP_INITIALIZER, PLATFORM_ID, isDevMode } from '@angular/core';
+import {
+  ApplicationConfig,
+  provideBrowserGlobalErrorListeners,
+  APP_INITIALIZER,
+  PLATFORM_ID,
+  isDevMode,
+} from '@angular/core';
 import { provideRouter, withViewTransitions } from '@angular/router';
 import { provideHttpClient, withFetch } from '@angular/common/http';
 import { isPlatformBrowser } from '@angular/common';
@@ -9,7 +15,7 @@ import { routes } from './app.routes';
 import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 
 /**
- * Captures ?ref= or ?utm_source= query params before Angular's router
+ * Captures referral/campaign query params before Angular's router
  * strips them via redirects (e.g. / → /dashboard in dev mode, or SSR 302).
  * Stores in a cookie (survives redirects) with 5 min TTL.
  */
@@ -20,9 +26,25 @@ function captureAnalyticsRef(platformId: object) {
       const params = new URLSearchParams(window.location.search);
       const ref = params.get('ref') || params.get('utm_source');
       if (ref) {
-        document.cookie = 'analytics_ref=' + encodeURIComponent(ref) + ';path=/;max-age=300;SameSite=Lax';
+        document.cookie =
+          'analytics_ref=' + encodeURIComponent(ref) + ';path=/;max-age=300;SameSite=Lax';
       }
-    } catch { /* ignore */ }
+
+      const attribution = {
+        source: params.get('utm_source') || params.get('ref'),
+        medium: params.get('utm_medium'),
+        campaign: params.get('utm_campaign'),
+        content: params.get('utm_content'),
+      };
+      if (Object.values(attribution).some(Boolean)) {
+        document.cookie =
+          'analytics_attribution=' +
+          encodeURIComponent(JSON.stringify(attribution)) +
+          ';path=/;max-age=900;SameSite=Lax';
+      }
+    } catch {
+      /* ignore */
+    }
   };
 }
 

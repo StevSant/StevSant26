@@ -1,9 +1,11 @@
 -- =========================
 -- Supabase function: get_unique_visitors
 -- Returns a list of unique visitors with aggregated session data
--- Supports filtering by device, referrer, recruiter status, country
--- Includes full session history and per-page time breakdown
+-- Supports filtering by device, referrer, recruiter status, country, campaign
+-- Includes full session history, attribution and per-page time breakdown
 -- =========================
+DROP FUNCTION IF EXISTS get_unique_visitors(INT, TEXT, TEXT, BOOLEAN, TEXT, TEXT, INT, INT);
+
 CREATE OR REPLACE FUNCTION get_unique_visitors(
   p_days INT DEFAULT 30,
   p_device_type TEXT DEFAULT NULL,
@@ -12,7 +14,8 @@ CREATE OR REPLACE FUNCTION get_unique_visitors(
   p_country TEXT DEFAULT NULL,
   p_search TEXT DEFAULT NULL,
   p_limit INT DEFAULT 100,
-  p_offset INT DEFAULT 0
+  p_offset INT DEFAULT 0,
+  p_campaign TEXT DEFAULT NULL
 )
 RETURNS JSON
 LANGUAGE plpgsql
@@ -46,7 +49,6 @@ BEGIN
           )::numeric, 0
         ), 0
       ) as avg_session_duration,
-      -- Pick info from the most recent session
       (array_agg(vs.device_type ORDER BY vs.started_at DESC))[1] as device_type,
       (array_agg(vs.browser ORDER BY vs.started_at DESC))[1] as browser,
       (array_agg(vs.os ORDER BY vs.started_at DESC))[1] as os,
@@ -54,19 +56,33 @@ BEGIN
       (array_agg(vs.city ORDER BY vs.started_at DESC))[1] as city,
       (array_agg(vs.organization ORDER BY vs.started_at DESC))[1] as organization,
       bool_or(vs.is_potential_recruiter) as is_potential_recruiter,
-      -- All distinct referrer sources
       (
         SELECT COALESCE(json_agg(DISTINCT sub_ref), '[]'::json)
         FROM unnest(array_agg(vs.referrer_source)) as sub_ref
         WHERE sub_ref IS NOT NULL AND sub_ref != ''
       ) as referrer_sources,
-      -- All unique pages visited across sessions
+      (
+        SELECT COALESCE(jsonb_agg(DISTINCT jsonb_build_object(
+          'source', NULLIF(vs2.utm_source, ''),
+          'medium', NULLIF(vs2.utm_medium, ''),
+          'campaign', NULLIF(vs2.utm_campaign, ''),
+          'content', NULLIF(vs2.utm_content, '')
+        )), '[]'::jsonb)
+        FROM visitor_session vs2
+        WHERE vs2.visitor_hash = vs.visitor_hash
+          AND vs2.started_at >= start_date
+          AND (
+            NULLIF(vs2.utm_source, '') IS NOT NULL
+            OR NULLIF(vs2.utm_medium, '') IS NOT NULL
+            OR NULLIF(vs2.utm_campaign, '') IS NOT NULL
+            OR NULLIF(vs2.utm_content, '') IS NOT NULL
+          )
+      ) as attributions,
       (
         SELECT COALESCE(json_agg(DISTINCT pv.page_path), '[]'::json)
         FROM page_view pv
         WHERE pv.session_id = ANY(array_agg(vs.id))
       ) as unique_pages_visited,
-      -- Full session history (all individual sessions with their page views)
       (
         SELECT COALESCE(json_agg(row_to_json(sh) ORDER BY sh.started_at DESC), '[]'::json)
         FROM (
@@ -75,12 +91,15 @@ BEGIN
             vs2.started_at,
             vs2.last_seen_at,
             vs2.referrer_source,
+            vs2.utm_source,
+            vs2.utm_medium,
+            vs2.utm_campaign,
+            vs2.utm_content,
             vs2.device_type as session_device_type,
             vs2.total_page_views as session_page_views,
             COALESCE(
               (SELECT SUM(COALESCE(pv3.duration_seconds, 0))
-               FROM page_view pv3
-               WHERE pv3.session_id = vs2.id), 0
+               FROM page_view pv3 WHERE pv3.session_id = vs2.id), 0
             ) as session_duration,
             (
               SELECT COALESCE(json_agg(
@@ -99,7 +118,6 @@ BEGIN
             AND vs2.started_at >= start_date
         ) sh
       ) as session_history,
-      -- Per-page time breakdown (aggregated across all sessions)
       (
         SELECT COALESCE(json_agg(row_to_json(ptb) ORDER BY ptb.total_time DESC), '[]'::json)
         FROM (
@@ -108,9 +126,7 @@ BEGIN
             COUNT(*) as visit_count,
             SUM(COALESCE(pv5.duration_seconds, 0)) as total_time,
             COALESCE(
-              ROUND(
-                AVG(CASE WHEN pv5.duration_seconds > 0 THEN pv5.duration_seconds ELSE NULL END)::numeric, 0
-              ), 0
+              ROUND(AVG(CASE WHEN pv5.duration_seconds > 0 THEN pv5.duration_seconds ELSE NULL END)::numeric, 0), 0
             ) as avg_time
           FROM page_view pv5
           WHERE pv5.session_id = ANY(array_agg(vs.id))
@@ -123,11 +139,16 @@ BEGIN
       AND (p_is_recruiter IS NULL OR vs.is_potential_recruiter = p_is_recruiter)
       AND (p_country IS NULL OR vs.country ILIKE ('%' || p_country || '%'))
       AND (p_referrer IS NULL OR vs.referrer_source ILIKE ('%' || p_referrer || '%'))
+      AND (p_campaign IS NULL OR vs.utm_campaign ILIKE ('%' || p_campaign || '%'))
       AND (
         p_search IS NULL
         OR vs.country ILIKE ('%' || p_search || '%')
         OR vs.city ILIKE ('%' || p_search || '%')
         OR vs.referrer_source ILIKE ('%' || p_search || '%')
+        OR vs.utm_source ILIKE ('%' || p_search || '%')
+        OR vs.utm_medium ILIKE ('%' || p_search || '%')
+        OR vs.utm_campaign ILIKE ('%' || p_search || '%')
+        OR vs.utm_content ILIKE ('%' || p_search || '%')
         OR vs.browser ILIKE ('%' || p_search || '%')
         OR vs.os ILIKE ('%' || p_search || '%')
         OR vs.device_type ILIKE ('%' || p_search || '%')

@@ -50,6 +50,19 @@
           }
         </select>
       }
+      <!-- Campaign filter: separates, for example, a job post from a group share. -->
+      @if (availableCampaigns().length) {
+        <select
+          [ngModel]="visitorFilterCampaign()"
+          (ngModelChange)="visitorFilterCampaign.set($event || null); onVisitorFilterChange()"
+          class="px-3 py-2 text-sm bg-(--color-bg-primary) border border-(--color-border-primary) rounded-lg text-(--color-text-primary) focus:outline-none focus:ring-2 focus:ring-(--color-accent)/50"
+        >
+          <option [ngValue]="null">{{ 'analytics.allCampaigns' | translate }}</option>
+          @for (campaign of availableCampaigns(); track campaign) {
+            <option [value]="campaign">{{ campaign }}</option>
+          }
+        </select>
+      }
       <!-- Sort -->
       <select
         [ngModel]="visitorSort()"
@@ -77,6 +90,20 @@
           </button>
         </div>
       }
+      @if (visitorFilterCampaign()) {
+        <div
+          class="flex items-center gap-1 px-3 py-2 text-sm bg-indigo-500/10 border border-indigo-500/30 rounded-lg text-indigo-400 font-medium"
+        >
+          <mat-icon class="text-[14px]">campaign</mat-icon>
+          {{ visitorFilterCampaign() }}
+          <button
+            (click)="visitorFilterCampaign.set(null); onVisitorFilterChange()"
+            class="ml-1 hover:text-indigo-300"
+          >
+            <mat-icon class="text-[14px]">close</mat-icon>
+          </button>
+        </div>
+      }
       <!-- Clear Filters -->
       @if (hasActiveVisitorFilters()) {
         <button
@@ -88,6 +115,48 @@
       }
     </div>
   </div>
+
+  @if (campaignSummaries().length) {
+    <section
+      class="bg-(--color-bg-secondary) rounded-xl p-4 border border-(--color-border-primary)"
+    >
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <h3 class="text-sm font-semibold text-(--color-text-primary)">
+            {{ 'analytics.campaignAttributionTitle' | translate }}
+          </h3>
+          <p class="text-xs text-(--color-text-muted) mt-1">
+            {{ 'analytics.campaignAttributionHint' | translate }}
+          </p>
+        </div>
+        <mat-icon class="text-(--color-accent)">insights</mat-icon>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+        @for (campaign of campaignSummaries(); track campaign.campaign) {
+          <button
+            type="button"
+            (click)="visitorFilterCampaign.set(campaign.campaign); onVisitorFilterChange()"
+            class="text-left rounded-lg border border-(--color-border-primary) px-3 py-2 hover:border-(--color-accent)/60 hover:bg-(--color-bg-primary)/40 transition-colors"
+          >
+            <div class="flex items-center gap-2">
+              <mat-icon class="text-[16px] text-indigo-400">campaign</mat-icon>
+              <span class="text-sm font-medium text-(--color-text-primary) truncate">{{
+                campaign.campaign
+              }}</span>
+            </div>
+            <p class="text-xs text-(--color-text-muted) mt-1">
+              {{ campaign.visitors }} {{ 'analytics.visitorsShort' | translate }} ·
+              {{ campaign.sessions }} {{ 'analytics.sessions' | translate }} · {{ campaign.views }}
+              {{ 'analytics.views' | translate }}
+              @if (campaign.source) {
+                · {{ campaign.source }}
+              }
+            </p>
+          </button>
+        }
+      </div>
+    </section>
+  }
 
   <!-- Loading -->
   @if (visitorsLoading()) {
@@ -153,9 +222,14 @@
                 </div>
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
+                    @if (visitor.country && getCountryFlagEmoji(visitor.country)) {
+                      <span class="text-sm" [attr.aria-label]="visitor.country">{{
+                        getCountryFlagEmoji(visitor.country)
+                      }}</span>
+                    }
                     <span class="text-sm font-medium text-(--color-text-primary)">
                       {{ visitor.city ? visitor.city + ', ' : ''
-                      }}{{ visitor.country || ('analytics.unknownLocation' | translate) }}
+                      }}{{ visitor.country || ('analytics.countryUnavailable' | translate) }}
                     </span>
                     @if (visitor.organization) {
                       <span
@@ -178,6 +252,20 @@
                           [ngClass]="badge.classes"
                         >
                           {{ badge.label }}
+                        </span>
+                      }
+                    }
+                    @for (
+                      attribution of visitor.attributions ?? [];
+                      track formatAttribution(attribution)
+                    ) {
+                      @if (attribution.campaign) {
+                        <span
+                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300"
+                          [title]="formatAttribution(attribution)"
+                        >
+                          <mat-icon class="text-[12px]">campaign</mat-icon>
+                          {{ attribution.campaign }}
                         </span>
                       }
                     }
@@ -288,6 +376,26 @@
                     {{ visitor.first_visit | date: 'medium' }}
                   </p>
                 </div>
+                @if ((visitor.attributions ?? []).length) {
+                  <div class="col-span-2 sm:col-span-4">
+                    <p class="text-xs text-(--color-text-muted)">
+                      {{ 'analytics.attribution' | translate }}
+                    </p>
+                    <div class="flex flex-wrap gap-1.5 mt-1">
+                      @for (
+                        attribution of visitor.attributions;
+                        track formatAttribution(attribution)
+                      ) {
+                        <span
+                          class="inline-flex items-center gap-1 rounded-full bg-indigo-500/10 px-2 py-1 text-xs text-indigo-400"
+                        >
+                          <mat-icon class="text-[12px]">campaign</mat-icon>
+                          {{ formatAttribution(attribution) }}
+                        </span>
+                      }
+                    </div>
+                  </div>
+                }
                 <div>
                   <p class="text-xs text-(--color-text-muted)">
                     {{ 'analytics.lastVisit' | translate }}
@@ -395,6 +503,11 @@
                                   session.referrer_source
                                 }}</span>
                               }
+                            }
+                            @if (session.utm_campaign) {
+                              <span class="text-[10px] text-indigo-400"
+                                >campaign: {{ session.utm_campaign }}</span
+                              >
                             }
                           </div>
                           <div

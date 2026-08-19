@@ -21,6 +21,11 @@ CREATE TABLE visitor_session (
   city TEXT,
   organization TEXT,
   browser_language TEXT,
+  utm_source TEXT,
+  utm_medium TEXT,
+  utm_campaign TEXT,
+  utm_content TEXT,
+  landing_path TEXT,
   -- Set when the visitor's last open tab goes away, so presence can drop
   -- immediately instead of waiting out the 5-minute last_seen_at window.
   ended_at TIMESTAMPTZ
@@ -89,6 +94,8 @@ CREATE INDEX idx_visitor_session_visitor_hash ON visitor_session(visitor_hash);
 CREATE INDEX idx_visitor_session_recruiter ON visitor_session(is_potential_recruiter) WHERE is_potential_recruiter = TRUE;
 CREATE INDEX idx_visitor_session_browser_language ON visitor_session(browser_language);
 CREATE INDEX IF NOT EXISTS idx_visitor_session_last_seen_at ON visitor_session(last_seen_at);
+CREATE INDEX IF NOT EXISTS idx_visitor_session_utm_campaign ON visitor_session(utm_campaign)
+  WHERE utm_campaign IS NOT NULL;
 
 CREATE INDEX idx_cv_download_session ON cv_download(session_id);
 CREATE INDEX idx_cv_download_created_at ON cv_download(created_at);

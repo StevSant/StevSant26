@@ -27,7 +27,7 @@
           }
           <h2 class="text-xl font-bold text-(--color-text-primary)">
             {{ v.city ? v.city + ', ' : ''
-            }}{{ v.country || ('analytics.unknownLocation' | translate) }}
+            }}{{ v.country || ('analytics.countryUnavailable' | translate) }}
           </h2>
           @if (v.is_active) {
             <span
@@ -64,6 +64,18 @@
             {{ 'analytics.visitorDetail.nowOn' | translate }}:
             <span class="font-medium">{{ formatPagePath(v.current_page) }}</span>
           </p>
+        }
+        @if ((v.attributions ?? []).length) {
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            @for (attribution of v.attributions; track formatAttribution(attribution)) {
+              <span
+                class="inline-flex items-center gap-1 rounded-full bg-indigo-500/10 px-2 py-1 text-xs text-indigo-400"
+              >
+                <mat-icon class="text-[12px]">campaign</mat-icon>
+                {{ formatAttribution(attribution) }}
+              </span>
+            }
+          </div>
         }
       }
     </div>

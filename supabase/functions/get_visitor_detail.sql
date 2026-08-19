@@ -80,6 +80,22 @@ BEGIN
       WHERE vs.visitor_hash = p_visitor_hash
         AND vs.referrer_source IS NOT NULL AND vs.referrer_source <> ''
     ), '[]'::json),
+    'attributions', COALESCE((
+      SELECT jsonb_agg(DISTINCT jsonb_build_object(
+        'source', NULLIF(vs.utm_source, ''),
+        'medium', NULLIF(vs.utm_medium, ''),
+        'campaign', NULLIF(vs.utm_campaign, ''),
+        'content', NULLIF(vs.utm_content, '')
+      ))
+      FROM visitor_session vs
+      WHERE vs.visitor_hash = p_visitor_hash
+        AND (
+          NULLIF(vs.utm_source, '') IS NOT NULL
+          OR NULLIF(vs.utm_medium, '') IS NOT NULL
+          OR NULLIF(vs.utm_campaign, '') IS NOT NULL
+          OR NULLIF(vs.utm_content, '') IS NOT NULL
+        )
+    ), '[]'::jsonb),
     'is_active', COALESCE((
       SELECT EXISTS (
         SELECT 1 FROM visitor_session vs
@@ -114,6 +130,10 @@ BEGIN
           vs2.started_at,
           vs2.last_seen_at,
           vs2.referrer_source,
+          vs2.utm_source,
+          vs2.utm_medium,
+          vs2.utm_campaign,
+          vs2.utm_content,
           vs2.device_type AS session_device_type,
           vs2.total_page_views AS session_page_views,
           COALESCE((

@@ -27,6 +27,14 @@ interface VisitorDayGroup {
   visitors: UniqueVisitor[];
 }
 
+interface CampaignSummary {
+  campaign: string;
+  source: string | null;
+  visitors: number;
+  sessions: number;
+  views: number;
+}
+
 @Component({
   selector: 'app-analytics-visitors-tab',
   standalone: true,
@@ -62,6 +70,7 @@ export class AnalyticsVisitorsTabComponent implements OnDestroy {
   visitorFilterRecruiter = signal<boolean | null>(null);
   visitorFilterCountry = signal<string | null>(null);
   visitorFilterReferrer = signal<string | null>(null);
+  visitorFilterCampaign = signal<string | null>(null);
   visitorSort = signal<string>('recent');
   visitorPage = signal(1);
   visitorPageSize = 10;
@@ -78,6 +87,37 @@ export class AnalyticsVisitorsTabComponent implements OnDestroy {
     return Array.from(countries).sort();
   });
 
+  availableCampaigns = computed(() => {
+    const campaigns = new Set<string>();
+    for (const visitor of this.visitors()) {
+      for (const attribution of visitor.attributions ?? []) {
+        if (attribution.campaign) campaigns.add(attribution.campaign);
+      }
+    }
+    return Array.from(campaigns).sort((a, b) => a.localeCompare(b));
+  });
+
+  campaignSummaries = computed<CampaignSummary[]>(() => {
+    const summaries = new Map<string, CampaignSummary>();
+    for (const visitor of this.visitors()) {
+      for (const attribution of visitor.attributions ?? []) {
+        if (!attribution.campaign) continue;
+        const current = summaries.get(attribution.campaign) ?? {
+          campaign: attribution.campaign,
+          source: attribution.source,
+          visitors: 0,
+          sessions: 0,
+          views: 0,
+        };
+        current.visitors += 1;
+        current.sessions += visitor.total_sessions;
+        current.views += visitor.total_page_views;
+        summaries.set(attribution.campaign, current);
+      }
+    }
+    return Array.from(summaries.values()).sort((a, b) => b.visitors - a.visitors);
+  });
+
   sortedVisitors = computed(() => {
     const list = [...this.visitors()];
     const sort = this.visitorSort();
@@ -89,7 +129,13 @@ export class AnalyticsVisitorsTabComponent implements OnDestroy {
       case 'duration':
         return list.sort((a, b) => b.avg_session_duration - a.avg_session_duration);
       case 'country':
-        return list.sort((a, b) => (a.country || '').localeCompare(b.country || ''));
+        return list.sort((a, b) => {
+          const countryA = a.country?.trim() || '';
+          const countryB = b.country?.trim() || '';
+          if (!countryA && countryB) return 1;
+          if (countryA && !countryB) return -1;
+          return countryA.localeCompare(countryB);
+        });
       case 'recent':
       default:
         return list.sort(
@@ -154,6 +200,7 @@ export class AnalyticsVisitorsTabComponent implements OnDestroy {
         isRecruiter: this.visitorFilterRecruiter(),
         country: this.visitorFilterCountry(),
         search: this.visitorSearch() || null,
+        campaign: this.visitorFilterCampaign(),
       });
       // Ignore stale responses from a superseded request
       if (token !== this.loadToken) return;
@@ -202,6 +249,7 @@ export class AnalyticsVisitorsTabComponent implements OnDestroy {
     this.visitorFilterRecruiter.set(null);
     this.visitorFilterCountry.set(null);
     this.visitorFilterReferrer.set(null);
+    this.visitorFilterCampaign.set(null);
     this.loadVisitors();
   }
 
@@ -211,7 +259,8 @@ export class AnalyticsVisitorsTabComponent implements OnDestroy {
       this.visitorFilterDevice() ||
       this.visitorFilterRecruiter() !== null ||
       this.visitorFilterCountry() ||
-      this.visitorFilterReferrer()
+      this.visitorFilterReferrer() ||
+      this.visitorFilterCampaign()
     );
   }
 
@@ -230,6 +279,17 @@ export class AnalyticsVisitorsTabComponent implements OnDestroy {
 
   getSessionTotalDuration(session: VisitorSessionDetail): number {
     return session.session_duration || 0;
+  }
+
+  formatAttribution(attribution: {
+    source: string | null;
+    medium: string | null;
+    campaign: string | null;
+    content: string | null;
+  }): string {
+    return [attribution.campaign, attribution.source, attribution.medium, attribution.content]
+      .filter(Boolean)
+      .join(' · ');
   }
 
   isSessionActive(session: VisitorSessionDetail): boolean {

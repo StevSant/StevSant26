@@ -48,6 +48,17 @@ export class AnalyticsVisitorDetailComponent implements OnInit, OnDestroy {
   formatDuration = formatDuration;
   formatPagePath = formatPagePath;
 
+  formatAttribution(attribution: {
+    source: string | null;
+    medium: string | null;
+    campaign: string | null;
+    content: string | null;
+  }): string {
+    return [attribution.campaign, attribution.source, attribution.medium, attribution.content]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
   journeyPages = computed(() => {
     const sessions = this.detail()?.session_history ?? [];
     const pages: (SessionPageView & { sessionId: string })[] = [];

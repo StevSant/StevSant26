@@ -110,6 +110,13 @@ const MAX_RETRIES = 3;
 /** Base delay in ms for exponential backoff (doubles each attempt: 500, 1000, 2000) */
 const RETRY_BASE_DELAY_MS = 500;
 
+interface SessionAttribution {
+  source: string | null;
+  medium: string | null;
+  campaign: string | null;
+  content: string | null;
+}
+
 /** User interaction events that reset the idle timer */
 const ACTIVITY_EVENTS: (keyof DocumentEventMap)[] = [
   'mousemove',
@@ -137,6 +144,12 @@ export class AnalyticsTrackingService {
   private pagesVisitedInSession: string[] = [];
   private capturedRef: string | null = null;
   private resolvedReferrerSource: string | null = null;
+  private resolvedAttribution: SessionAttribution = {
+    source: null,
+    medium: null,
+    campaign: null,
+    content: null,
+  };
   private currentPageStartTime: number = 0;
   private currentPagePath: string | null = null;
   private currentPageViewId: number | null = null;
@@ -234,15 +247,10 @@ export class AnalyticsTrackingService {
 
     // Priority: direct ref param (from ActivatedRoute) > cookie (set by inline script, survives 302) > URL params > document.referrer
     const refFromCookie = this.getCookie('analytics_ref');
-    const queryRef =
-      referrer ||
-      refFromCookie ||
-      this.capturedRef ||
-      this.getQueryParam('ref') ||
-      this.getQueryParam('utm_source');
-
-    const rawReferrer = queryRef || document.referrer;
-    const referrerSource = queryRef || this.extractReferrerSource(rawReferrer);
+    const attribution = this.resolveAttribution(referrer, refFromCookie);
+    const rawReferrer = attribution.source || document.referrer;
+    const referrerSource = attribution.source || this.extractReferrerSource(rawReferrer);
+    this.resolvedAttribution = { ...attribution, source: referrerSource };
     this.resolvedReferrerSource = referrerSource;
     const deviceInfo = this.getDeviceInfo();
     const geo = await this.fetchGeolocation(visitorHash);
@@ -274,7 +282,13 @@ export class AnalyticsTrackingService {
       }
 
       // Create a new session — generate ID client-side to avoid needing SELECT after INSERT
-      await this.createNewSession(visitorHash, referrerSource, deviceInfo, geo);
+      await this.createNewSession(
+        visitorHash,
+        referrerSource,
+        deviceInfo,
+        geo,
+        this.resolvedAttribution,
+      );
     }, 'initSession');
   }
 
@@ -285,7 +299,8 @@ export class AnalyticsTrackingService {
     visitorHash: string,
     referrerSource: string | null,
     deviceInfo: { deviceType: string; browser: string; os: string },
-    geo: { country: string; city: string; organization: string | null } | null,
+    geo: { country: string | null; city: string | null; organization: string | null } | null,
+    attribution: SessionAttribution = this.resolvedAttribution,
   ): Promise<void> {
     const isRecruiter = this.isRecruiterReferrer(referrerSource);
     const sessionId = crypto.randomUUID();
@@ -303,6 +318,11 @@ export class AnalyticsTrackingService {
       city: geo?.city || null,
       organization: geo?.organization || null,
       browser_language: navigator.language || null,
+      utm_source: attribution.source,
+      utm_medium: attribution.medium,
+      utm_campaign: attribution.campaign,
+      utm_content: attribution.content,
+      landing_path: window.location.pathname || '/',
     });
 
     if (error) throw error; // Let retry handle it
@@ -316,6 +336,7 @@ export class AnalyticsTrackingService {
     try {
       sessionStorage.removeItem('analytics_ref');
       document.cookie = 'analytics_ref=;path=/;max-age=0';
+      document.cookie = 'analytics_attribution=;path=/;max-age=0';
     } catch {
       /* sessionStorage may be unavailable */
     }
@@ -1196,8 +1217,8 @@ export class AnalyticsTrackingService {
    * endpoint on every session. Fails silently — returns null if unreachable.
    */
   private async fetchGeolocation(visitorHash: string): Promise<{
-    country: string;
-    city: string;
+    country: string | null;
+    city: string | null;
     organization: string | null;
   } | null> {
     const cacheKey = `analytics_geo_${visitorHash}`;
@@ -1205,34 +1226,52 @@ export class AnalyticsTrackingService {
     const cached = this.readCachedGeolocation(cacheKey);
     if (cached) return cached;
 
-    try {
-      const res = await fetch('https://ipapi.co/json/', {
-        signal: AbortSignal.timeout(3000),
-      });
-      if (!res.ok) return null;
-      const data = await res.json();
-      const geo = {
-        country: data.country_name || data.country || null,
-        city: data.city || null,
-        organization: data.org || null,
-      };
-      this.writeCachedGeolocation(cacheKey, geo);
-      return geo;
-    } catch {
-      return null;
+    // The free ipapi.co endpoint intermittently rate-limits browsers. Keep a
+    // second provider so country data is not silently lost for a whole session.
+    const providers = [
+      {
+        url: 'https://ipapi.co/json/',
+        parse: (data: any) => ({
+          country: data.country_name || this.countryNameFromCode(data.country_code),
+          city: data.city || null,
+          organization: data.org || null,
+        }),
+      },
+      {
+        url: 'https://ipwho.is/',
+        parse: (data: any) => ({
+          country: data.country || this.countryNameFromCode(data.country_code),
+          city: data.city || null,
+          organization: data.connection?.org || data.connection?.isp || null,
+        }),
+      },
+    ];
+
+    for (const provider of providers) {
+      try {
+        const res = await fetch(provider.url, { signal: AbortSignal.timeout(3000) });
+        if (!res.ok) continue;
+        const geo = provider.parse(await res.json());
+        if (!geo.country && !geo.city) continue;
+        this.writeCachedGeolocation(cacheKey, geo);
+        return geo;
+      } catch {
+        // Try the fallback provider.
+      }
     }
+    return null;
   }
 
   /** Read a still-fresh cached geolocation entry, or null if missing/expired. */
   private readCachedGeolocation(
     cacheKey: string,
-  ): { country: string; city: string; organization: string | null } | null {
+  ): { country: string | null; city: string | null; organization: string | null } | null {
     try {
       const raw = localStorage.getItem(cacheKey);
       if (!raw) return null;
       const parsed = JSON.parse(raw) as {
         ts: number;
-        geo: { country: string; city: string; organization: string | null };
+        geo: { country: string | null; city: string | null; organization: string | null };
       };
       if (Date.now() - parsed.ts > GEO_CACHE_TTL_MS) {
         localStorage.removeItem(cacheKey);
@@ -1247,12 +1286,57 @@ export class AnalyticsTrackingService {
   /** Persist a geolocation result with a timestamp for TTL enforcement. */
   private writeCachedGeolocation(
     cacheKey: string,
-    geo: { country: string; city: string; organization: string | null },
+    geo: { country: string | null; city: string | null; organization: string | null },
   ): void {
     try {
       localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), geo }));
     } catch {
       // localStorage may be unavailable (private mode / quota) — ignore
+    }
+  }
+
+  /** Resolve explicit campaign tags first, then fall back to a plain referrer. */
+  private resolveAttribution(referrer?: string, refFromCookie?: string | null): SessionAttribution {
+    const stored = this.readAttributionCookie();
+    const source =
+      referrer ||
+      stored?.source ||
+      refFromCookie ||
+      this.capturedRef ||
+      this.getQueryParam('ref') ||
+      this.getQueryParam('utm_source') ||
+      this.extractReferrerSource(document.referrer);
+
+    return {
+      source,
+      medium: stored?.medium || this.getQueryParam('utm_medium'),
+      campaign: stored?.campaign || this.getQueryParam('utm_campaign'),
+      content: stored?.content || this.getQueryParam('utm_content'),
+    };
+  }
+
+  private readAttributionCookie(): SessionAttribution | null {
+    const raw = this.getCookie('analytics_attribution');
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw) as Partial<SessionAttribution>;
+      return {
+        source: parsed.source || null,
+        medium: parsed.medium || null,
+        campaign: parsed.campaign || null,
+        content: parsed.content || null,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  private countryNameFromCode(code: string | null | undefined): string | null {
+    if (!code) return null;
+    try {
+      return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || code;
+    } catch {
+      return code;
     }
   }
 
@@ -1331,7 +1415,13 @@ export class AnalyticsTrackingService {
       const visitorHash = this.generateVisitorHash();
       const deviceInfo = this.getDeviceInfo();
       // Skip geolocation on recovery to save time
-      await this.createNewSession(visitorHash, this.resolvedReferrerSource, deviceInfo, null);
+      await this.createNewSession(
+        visitorHash,
+        this.resolvedReferrerSource,
+        deviceInfo,
+        null,
+        this.resolvedAttribution,
+      );
     } finally {
       this.isRecoveringSession = false;
     }

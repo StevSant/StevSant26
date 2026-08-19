@@ -17,6 +17,11 @@ export interface VisitorSession {
   country: string | null;
   city: string | null;
   organization: string | null;
+  utm_source?: string | null;
+  utm_medium?: string | null;
+  utm_campaign?: string | null;
+  utm_content?: string | null;
+  landing_path?: string | null;
 }
 
 /**
@@ -132,9 +137,18 @@ export interface UniqueVisitor {
   organization: string | null;
   is_potential_recruiter: boolean;
   referrer_sources: string[];
+  attributions?: VisitorAttribution[];
   unique_pages_visited: string[];
   session_history: VisitorSessionDetail[] | null;
   page_time_breakdown: PageTimeBreakdown[] | null;
+}
+
+/** Campaign/referral metadata captured from the landing URL. */
+export interface VisitorAttribution {
+  source: string | null;
+  medium: string | null;
+  campaign: string | null;
+  content: string | null;
 }
 
 /**
@@ -145,6 +159,10 @@ export interface VisitorSessionDetail {
   started_at: string;
   last_seen_at: string;
   referrer_source: string | null;
+  utm_source?: string | null;
+  utm_medium?: string | null;
+  utm_campaign?: string | null;
+  utm_content?: string | null;
   session_device_type: string | null;
   session_page_views: number;
   session_duration: number;
@@ -272,6 +290,7 @@ export interface VisitorDetail {
   organization: string | null;
   is_potential_recruiter: boolean;
   referrer_sources: string[];
+  attributions?: VisitorAttribution[];
   is_active: boolean;
   active_session_id: string | null;
   current_page: string | null;

@@ -87,6 +87,7 @@ export class AnalyticsDashboardService {
       isRecruiter?: boolean | null;
       country?: string | null;
       search?: string | null;
+      campaign?: string | null;
     } = {},
   ): Promise<UniqueVisitor[]> {
     try {
@@ -99,6 +100,7 @@ export class AnalyticsDashboardService {
         rpcParams['p_is_recruiter'] = params.isRecruiter;
       if (params.country) rpcParams['p_country'] = params.country;
       if (params.search) rpcParams['p_search'] = params.search;
+      if (params.campaign) rpcParams['p_campaign'] = params.campaign;
 
       const { data, error } = await this.client.client.rpc('get_unique_visitors', rpcParams);
 
