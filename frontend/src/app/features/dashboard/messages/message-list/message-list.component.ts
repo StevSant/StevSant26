@@ -64,6 +64,11 @@ export class MessageListComponent implements OnInit {
     }
   }
 
+  /** Encoded so an address can only ever fill in the recipient. */
+  replyLink(message: ContactMessage): string {
+    return `mailto:${encodeURIComponent(message.sender_email)}`;
+  }
+
   goToPage(page: number): Promise<void> {
     this.currentPage.set(page);
     return this.load();

@@ -1,8 +1,8 @@
 -- =========================
 -- Supabase function: submit_contact_message
 -- SECURITY DEFINER write RPC for the public contact form. The table's CHECK constraints
--- validate the content. Limits: 3 messages an hour per address and 20 an hour in total,
--- so the form cannot flood the owner's inbox.
+-- validate the content. Limits: 3 messages an hour per address and 100 an hour in total.
+-- The send-analytics-alert edge function applies its own, lower limit on emails.
 -- p_website is a hidden field that only bots fill in; those messages are dropped silently.
 -- =========================
 CREATE OR REPLACE FUNCTION public.submit_contact_message(
@@ -25,12 +25,15 @@ BEGIN
     RETURN;
   END IF;
 
+  -- One submission at a time, so simultaneous requests cannot all pass the count below.
+  PERFORM pg_advisory_xact_lock(hashtext('submit_contact_message'));
+
   SELECT COUNT(*), COUNT(*) FILTER (WHERE sender_email = v_email)
   INTO v_total, v_from_sender
   FROM public.contact_message
   WHERE created_at > NOW() - INTERVAL '1 hour';
 
-  IF v_total >= 20 OR v_from_sender >= 3 THEN
+  IF v_total >= 100 OR v_from_sender >= 3 THEN
     RAISE EXCEPTION 'contact_rate_limited';
   END IF;
 

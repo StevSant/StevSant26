@@ -56,7 +56,7 @@ export class PortfolioContactComponent implements OnInit {
   website = signal('');
 
   /** Same rule as the database check on contact_message.sender_email. */
-  protected readonly emailPattern = '[^@\\s]+@[^@\\s]+\\.[^@\\s]+';
+  protected readonly emailPattern = '[^@\\s?&%=,;:<>"]+@[^@\\s?&%=,;:<>"]+\\.[^@\\s?&%=,;:<>"]+';
 
   /** Before hydration a submit would reload the page with the message in the URL. */
   ready = signal(false);

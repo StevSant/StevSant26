@@ -35,7 +35,7 @@
             {{ message.message }}
           </p>
           <div class="mt-4 flex flex-wrap items-center gap-3">
-            <a class="btn-secondary" [href]="'mailto:' + message.sender_email">
+            <a class="btn-secondary" [href]="replyLink(message)">
               <mat-icon class="text-[20px]">reply</mat-icon>
               {{ 'messages.reply' | translate }}
             </a>

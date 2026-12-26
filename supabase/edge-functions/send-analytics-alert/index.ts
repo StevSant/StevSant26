@@ -4,6 +4,8 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')!;
 const ALERT_EMAIL = Deno.env.get('ALERT_EMAIL') || 'bryanmenoscal2005@gmail.com';
 const FROM_EMAIL = 'StevSant Analytics <onboarding@resend.dev>';
+/** Messages above this stay in the dashboard, marked as not emailed. */
+const MAX_CONTACT_EMAILS_PER_HOUR = 20;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
@@ -215,6 +217,13 @@ function buildContactEmail(contact: ContactMessage): EmailContent {
  */
 async function claimContactMessage(id: unknown): Promise<ContactMessage | null> {
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  const { count, error: countError } = await supabase
+    .from('contact_message')
+    .select('id', { count: 'exact', head: true })
+    .gt('notified_at', new Date(Date.now() - 60 * 60 * 1000).toISOString());
+  if (countError) throw countError;
+  if ((count ?? 0) >= MAX_CONTACT_EMAILS_PER_HOUR) return null;
+
   const { data, error } = await supabase
     .from('contact_message')
     .update({ notified_at: new Date().toISOString() })

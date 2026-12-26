@@ -52,7 +52,14 @@ describe('MessageListComponent', () => {
 
     expect(element.textContent).toContain('<b>Hello</b>');
     expect(element.textContent).toContain('messages.notEmailed');
-    expect(element.querySelector('a[href="mailto:ana@example.com"]')).not.toBeNull();
+    expect(element.querySelector('a[href="mailto:ana%40example.com"]')).not.toBeNull();
+  });
+
+  it('does not let an address add fields to the reply', async () => {
+    const component = (await render()).componentInstance;
+    const link = component.replyLink({ ...message, sender_email: 'a@b.co?bcc=x@y.co' });
+
+    expect(link).not.toContain('?');
   });
 
   it('deletes only after a message was chosen', async () => {
