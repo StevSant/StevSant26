@@ -98,7 +98,9 @@ export class PortfolioDatasetLoader {
         .limit(1),
       projects: active('project', `*, ${translated('project_translation')}`)
         .order('is_pinned', { ascending: false })
-        .order('position', { ascending: true }),
+        .order('position', { ascending: true })
+        // Positions repeat; without this, tied projects change places between loads.
+        .order('created_at', { ascending: false }),
       experiences: active('experience', `*, ${translated('experience_translation')}`).order(
         'start_date',
         { ascending: false },
@@ -120,10 +122,7 @@ export class PortfolioDatasetLoader {
           `*, ${translated('skill_translation')}, category:skill_category(*, ${translated('skill_category_translation')})`,
         )
         .order('position', { ascending: true }),
-      skillUsages: this.crud
-        .from('skill_usages')
-        .select('*')
-        .order('position', { ascending: true }),
+      skillUsages: active('skill_usages', '*').order('position', { ascending: true }),
       images: active('image', '*').order('position', { ascending: true }),
       contentSections: active(
         'content_section',

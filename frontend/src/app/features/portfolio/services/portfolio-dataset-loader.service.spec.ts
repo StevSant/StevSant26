@@ -10,15 +10,23 @@ describe('PortfolioDatasetLoader', () => {
   let results: Record<string, TableResult>;
   let loader: PortfolioDatasetLoader;
   let requests: string[];
+  let clauses: string[];
 
   beforeEach(() => {
     results = {};
     requests = [];
+    clauses = [];
     const from = (table: string) => {
       const query = {
         select: () => query,
-        eq: () => query,
-        order: () => query,
+        eq: (column: string, value: unknown) => {
+          clauses.push(`${table} where ${column}=${value}`);
+          return query;
+        },
+        order: (column: string) => {
+          clauses.push(`${table} by ${column}`);
+          return query;
+        },
         limit: () => query,
         then: (resolve: (result: TableResult) => unknown) => {
           requests.push(table);
@@ -36,6 +44,20 @@ describe('PortfolioDatasetLoader', () => {
       ],
     });
     loader = TestBed.inject(PortfolioDatasetLoader);
+  });
+
+  it('load() orders projects that share a position by date', async () => {
+    await loader.load();
+    expect(clauses.filter((clause) => clause.startsWith('project by'))).toEqual([
+      'project by is_pinned',
+      'project by position',
+      'project by created_at',
+    ]);
+  });
+
+  it('load() skips archived skill usages', async () => {
+    await loader.load();
+    expect(clauses).toContain('skill_usages where is_archived=false');
   });
 
   it('load() leaves out a table that failed', async () => {
