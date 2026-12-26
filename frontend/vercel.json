@@ -1,6 +1,4 @@
 {
-  "framework": null,
-  "outputDirectory": "dist/stevsant26/browser",
   "buildCommand": "npm run build",
   "images": {
     "sizes": [128, 256, 384, 640, 960, 1280, 1920],
@@ -92,6 +90,7 @@
     {
       "source": "/:section(projects|experience|competitions|events)/:id(\\d+)",
       "destination": "/index.csr.html"
-    }
+    },
+    { "source": "/(.*)", "destination": "/404.html", "statusCode": 404 }
   ]
 }
