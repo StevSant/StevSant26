@@ -115,7 +115,7 @@ describe('PortfolioHomeComponent', () => {
 
     const component = TestBed.createComponent(PortfolioHomeComponent).componentInstance;
     expect(component.proofFacts()).toEqual([
-      { value: '1st place', detail: 'Contest 2026, AI', link: ['competitions', 5] },
+      { icon: 'trophy', value: '1st place', detail: 'Contest 2026, AI', link: ['competitions', 5] },
     ]);
   });
 

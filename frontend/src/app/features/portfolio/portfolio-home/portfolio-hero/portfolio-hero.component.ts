@@ -9,12 +9,14 @@ import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { formatGmtOffset } from '@shared/utils/format-gmt-offset.util';
 import { formatLocation } from '@shared/utils/format-location.util';
 import { CvService } from '../../services/cv.service';
+import { PortfolioCareerTraceComponent } from '../portfolio-career-trace/portfolio-career-trace.component';
 
-/** First screen: who, current role, availability, location, and the CV one click away. */
+/** First screen: who, current role, availability and the CV one click away, over the career trace. */
 @Component({
   selector: 'app-portfolio-hero',
   imports: [
     LineIconComponent,
+    PortfolioCareerTraceComponent,
     ProgressiveImageComponent,
     RouterLink,
     TrackInterestDirective,
@@ -22,6 +24,7 @@ import { CvService } from '../../services/cv.service';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './portfolio-hero.component.html',
+  styleUrl: './portfolio-hero.component.css',
 })
 export class PortfolioHeroComponent {
   protected readonly cv = inject(CvService);

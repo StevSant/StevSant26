@@ -2,7 +2,11 @@
   <app-portfolio-timeline-skeleton />
 } @else {
   <app-portfolio-page>
-    <app-section-heading [level]="1" [heading]="'portfolio.sections.education' | translate" />
+    <app-section-heading
+      icon="education"
+      [level]="1"
+      [heading]="'portfolio.sections.education' | translate"
+    />
 
     @for (group of educationGroups(); track group.type) {
       <section class="border-t border-(--color-border-primary) py-8 sm:py-10">

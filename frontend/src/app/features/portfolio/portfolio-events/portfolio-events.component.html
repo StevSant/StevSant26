@@ -2,7 +2,11 @@
   <app-portfolio-grid-skeleton />
 } @else {
   <app-portfolio-page>
-    <app-section-heading [level]="1" [heading]="'portfolio.sections.events' | translate" />
+    <app-section-heading
+      icon="calendar"
+      [level]="1"
+      [heading]="'portfolio.sections.events' | translate"
+    />
 
     <div #grid class="grid scroll-mt-24 gap-x-10 gap-y-10 lg:grid-cols-2">
       @for (event of pagedEvents(); track event.id) {

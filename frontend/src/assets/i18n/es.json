@@ -600,8 +600,6 @@
       },
       "roleAt": "{{role}} en {{company}}",
       "currentWork": "Qué hago ahora",
-      "earlierAt": "Antes en {{company}}",
-      "alsoOngoing": "También en curso",
       "viewAllExperience": "Ver toda la experiencia",
       "usedAt": "Lo que uso en {{company}}",
       "mostUsedInProjects": "Más usadas en proyectos",
@@ -615,6 +613,11 @@
       "contact": {
         "title": "Hablemos",
         "available": "Tengo disponibilidad para nuevos roles, desde {{location}}."
+      },
+      "trace": {
+        "title": "Mi recorrido",
+        "hint": "Abre cualquier barra o marca para ver el detalle.",
+        "awards": "Premios"
       }
     },
     "skillLevel": {

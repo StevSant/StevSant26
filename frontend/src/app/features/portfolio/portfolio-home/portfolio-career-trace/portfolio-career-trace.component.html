@@ -1,0 +1,64 @@
+@if (trace(); as chart) {
+  @if (chart.rows.length > 0) {
+    <section class="trace" aria-labelledby="career-trace-title">
+      <div class="trace__head">
+        <h2 id="career-trace-title" class="poster text-3xl sm:text-4xl">
+          {{ 'portfolio.home.trace.title' | translate }}
+        </h2>
+        <p class="text-(--color-text-secondary)">{{ 'portfolio.home.trace.hint' | translate }}</p>
+      </div>
+
+      <div class="trace__chart">
+        <div class="trace__plot" aria-hidden="true">
+          @for (year of chart.years; track year.label) {
+            <span class="trace__year" [style.--start]="year.start">{{ year.label }}</span>
+          }
+          <span class="trace__playhead"></span>
+        </div>
+
+        <ul class="trace__rows">
+          @for (row of chart.rows; track $index) {
+            <li class="trace__row">
+              <p class="trace__label">
+                <app-line-icon class="trace__icon" [name]="row.icon" />
+                <span class="trace__name">{{ row.label }}</span>
+                @if (row.detail) {
+                  <span class="trace__detail">{{ row.detail }}</span>
+                }
+              </p>
+              <ul class="trace__track">
+                @for (span of row.spans; track span.key) {
+                  <li>
+                    <a
+                      class="trace__span"
+                      [class.trace__span--moment]="span.isMoment"
+                      [class.trace__span--late]="span.start > captionFlip"
+                      [class.trace__span--ongoing]="!span.isMoment && !span.endDate"
+                      [attr.data-kind]="span.kind"
+                      [style.--start]="span.start"
+                      [style.--size]="span.size"
+                      [routerLink]="span.link"
+                      [attr.aria-label]="nameOf(span)"
+                    >
+                      <span class="trace__shape">
+                        @if (span.size >= minLabelled) {
+                          <span class="trace__period">{{ span.period }}</span>
+                        }
+                      </span>
+                      @if (span.caption) {
+                        <span class="trace__caption">{{ span.caption }}</span>
+                      }
+                      <span class="trace__tip">
+                        <strong>{{ span.label }}</strong> {{ span.period }}
+                      </span>
+                    </a>
+                  </li>
+                }
+              </ul>
+            </li>
+          }
+        </ul>
+      </div>
+    </section>
+  }
+}

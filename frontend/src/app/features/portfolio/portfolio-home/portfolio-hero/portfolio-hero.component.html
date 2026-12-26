@@ -1,119 +1,120 @@
-<section class="px-4 sm:px-6 lg:px-8 pt-8 pb-12 sm:pt-14 lg:pt-20 lg:pb-20">
-  <div
-    class="max-w-6xl mx-auto grid gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-16 lg:items-center"
-  >
-    @if (avatarUrl(); as avatar) {
-      <app-progressive-image
-        class="block w-24 sm:w-32 lg:w-full lg:order-last"
-        [src]="avatar"
-        [alt]="'portfolio.a11y.portraitOf' | translate: { name: fullName() }"
-        [priority]="true"
-        sizes="(min-width: 1024px) 304px, 128px"
-        containerClass="aspect-square lg:aspect-4/5 rounded-xl"
-        imgClass="object-cover object-[50%_15%]"
-      />
-    }
-
-    <div class="enter-sequence min-w-0">
-      @if (profile()?.nickname; as nickname) {
-        <p
-          class="font-mono text-sm text-(--color-text-muted) mb-3 sm:mb-4"
-          aria-hidden="true"
-          style="--enter-step: 0"
-        >
-          {{ nickname }}&#64;dev:~$ <span class="text-(--color-text-primary)">whoami</span>
-        </p>
+<section class="overflow-x-clip">
+  <div class="px-4 sm:px-6 lg:px-8">
+    <div class="hero">
+      @if (avatarUrl(); as avatar) {
+        <app-progressive-image
+          class="hero__portrait"
+          [src]="avatar"
+          [alt]="'portfolio.a11y.portraitOf' | translate: { name: fullName() }"
+          [priority]="true"
+          sizes="(min-width: 1024px) 40vw, 100vw"
+          containerClass="size-full"
+          imgClass="object-cover object-[50%_18%] sm:object-[50%_9%]"
+        />
       }
 
-      <h1
-        class="enter-solid font-display font-semibold text-(--color-text-primary) text-[clamp(2rem,10vw,4.5rem)] lg:text-[4.25rem] leading-[1.02] tracking-[-0.035em]"
-        style="--enter-step: 0"
-      >
-        <span class="block">{{ profile()?.first_name }}</span>
-        <span class="block">{{ profile()?.last_name }}</span>
-      </h1>
+      <div class="hero__text enter-sequence">
+        <h1 class="hero__name poster enter-solid" style="--enter-step: 0">
+          <span class="block">{{ profile()?.first_name }}</span>
+          <span class="block">{{ profile()?.last_name }}</span>
+        </h1>
 
-      @if (role()) {
-        <p
-          class="mt-4 sm:mt-6 text-xl sm:text-2xl font-medium leading-snug text-(--color-text-primary)"
+        @if (role()) {
+          <p
+            class="mt-5 sm:mt-7 text-xl sm:text-[1.75rem] font-medium leading-snug"
+            style="--enter-step: 1"
+          >
+            @if (company()) {
+              {{ 'portfolio.home.roleAt' | translate: { role: role(), company: company() } }}
+            } @else {
+              {{ role() }}
+            }
+          </p>
+        }
+
+        <ul
+          class="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-base text-(--color-text-secondary)"
           style="--enter-step: 1"
         >
-          @if (company()) {
-            {{ 'portfolio.home.roleAt' | translate: { role: role(), company: company() } }}
-          } @else {
-            {{ role() }}
-          }
-        </p>
-      }
-
-      <ul
-        class="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-base text-(--color-text-secondary)"
-        style="--enter-step: 2"
-      >
-        <li class="inline-flex items-center gap-2.5">
-          <span
-            class="size-2.5 rounded-full"
-            [class]="
-              profile()?.is_available ? 'bg-(--color-success)' : 'bg-(--color-text-disabled)'
-            "
-            aria-hidden="true"
-          ></span>
-          {{
-            (profile()?.is_available
-              ? 'portfolio.home.map.available'
-              : 'portfolio.home.map.unavailable'
-            ) | translate
-          }}
-        </li>
-        @if (location()) {
-          <li>
-            {{ location() }}
-            @if (gmtOffset()) {
-              <span class="text-(--color-text-muted)">({{ gmtOffset() }})</span>
-            }
+          <li class="inline-flex items-center gap-2.5">
+            <span
+              class="size-2.5 rounded-full"
+              [class]="
+                profile()?.is_available ? 'bg-(--color-success)' : 'bg-(--color-text-disabled)'
+              "
+              aria-hidden="true"
+            ></span>
+            {{
+              (profile()?.is_available
+                ? 'portfolio.home.map.available'
+                : 'portfolio.home.map.unavailable'
+              ) | translate
+            }}
           </li>
-        }
-      </ul>
+          @if (location()) {
+            <li class="inline-flex items-center gap-2">
+              <app-line-icon name="pin" />
+              {{ location() }}
+              @if (gmtOffset()) {
+                <span class="text-(--color-text-muted)">({{ gmtOffset() }})</span>
+              }
+            </li>
+          }
+        </ul>
 
-      <div class="mt-7 sm:mt-9 flex flex-wrap items-center gap-3" style="--enter-step: 3">
-        @if (cv.preferred(); as document) {
-          <button
-            type="button"
-            class="home-button home-button--primary"
-            [disabled]="cv.downloading()"
+        <div class="mt-7 sm:mt-9 flex flex-wrap items-center gap-3" style="--enter-step: 2">
+          @if (cv.preferred(); as document) {
+            <button
+              type="button"
+              class="home-button home-button--primary"
+              [disabled]="cv.downloading()"
+              appTrackInterest
+              [trackType]="'cta'"
+              trackKey="cv"
+              trackLabel="CV"
+              (click)="cv.download(document)"
+            >
+              <app-line-icon name="download" />
+              {{ 'portfolio.downloadCV' | translate }}
+            </button>
+          }
+          <a
+            routerLink="contact"
+            class="home-button home-button--secondary"
             appTrackInterest
             [trackType]="'cta'"
-            trackKey="cv"
-            trackLabel="CV"
-            (click)="cv.download(document)"
+            trackKey="contact"
+            trackLabel="Contact"
           >
-            <app-line-icon name="download" />
-            {{ 'portfolio.downloadCV' | translate }}
-          </button>
-        }
-        <a
-          routerLink="contact"
-          class="home-button home-button--secondary"
-          appTrackInterest
-          [trackType]="'cta'"
-          trackKey="contact"
-          trackLabel="Contact"
-        >
-          {{ 'portfolio.home.getInTouch' | translate }}
-        </a>
-        <span class="flex gap-5 px-1 sm:pl-3">
-          @if (profile()?.linkedin_url; as url) {
-            <a class="home-link py-2.5" [href]="url" target="_blank" rel="noopener noreferrer"
-              >LinkedIn</a
-            >
-          }
-          @if (profile()?.github_url; as url) {
-            <a class="home-link py-2.5" [href]="url" target="_blank" rel="noopener noreferrer"
-              >GitHub</a
-            >
-          }
-        </span>
+            <app-line-icon name="mail" />
+            {{ 'portfolio.home.getInTouch' | translate }}
+          </a>
+          <span class="flex gap-5 px-1 sm:pl-3">
+            @if (profile()?.linkedin_url; as url) {
+              <a
+                class="home-link inline-flex items-center gap-2 py-2.5"
+                [href]="url"
+                target="_blank"
+                rel="noopener noreferrer"
+                ><app-line-icon name="linkedin" />LinkedIn</a
+              >
+            }
+            @if (profile()?.github_url; as url) {
+              <a
+                class="home-link inline-flex items-center gap-2 py-2.5"
+                [href]="url"
+                target="_blank"
+                rel="noopener noreferrer"
+                ><app-line-icon name="github" />GitHub</a
+              >
+            }
+          </span>
+        </div>
       </div>
     </div>
+  </div>
+
+  <div class="stage--deep px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+    <app-portfolio-career-trace class="max-w-6xl mx-auto" />
   </div>
 </section>

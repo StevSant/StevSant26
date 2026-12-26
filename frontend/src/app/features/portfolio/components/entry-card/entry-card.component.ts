@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { AmbientImageComponent } from '@shared/components/ambient-image/ambient-image.component';
 import { ProgressiveImageComponent } from '@shared/components/progressive-image/progressive-image.component';
 
 /**
@@ -15,7 +16,7 @@ import { ProgressiveImageComponent } from '@shared/components/progressive-image/
   selector: 'app-entry-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, ProgressiveImageComponent],
+  imports: [AmbientImageComponent, NgTemplateOutlet, RouterLink, ProgressiveImageComponent],
   templateUrl: './entry-card.component.html',
   host: { class: 'group relative block' },
 })
@@ -37,10 +38,7 @@ export class EntryCardComponent {
   priority = input(false);
 
   protected titleClass = computed(() => {
-    const base = 'font-semibold tracking-tight text-balance';
-    if (this.variant() === 'lead') return `${base} text-2xl sm:text-[1.75rem] leading-tight`;
-    return this.variant() === 'compact'
-      ? `${base} text-lg leading-snug`
-      : `${base} text-xl leading-snug`;
+    if (this.variant() === 'lead') return 'poster text-5xl sm:text-6xl';
+    return this.variant() === 'compact' ? 'poster text-2xl' : 'poster text-4xl';
   });
 }

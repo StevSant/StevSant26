@@ -1,7 +1,7 @@
 @if (workSkills().length > 0 || projectSkills().length > 0) {
-  <section class="home-section bg-(--color-bg-secondary)">
+  <section class="home-section band">
     <div class="max-w-6xl mx-auto">
-      <app-section-heading [heading]="'portfolio.sections.skills' | translate" />
+      <app-section-heading icon="skills" [heading]="'portfolio.sections.skills' | translate" />
 
       <div class="grid gap-12 lg:grid-cols-12" appScrollReveal>
         @if (workSkills().length > 0) {
@@ -9,17 +9,16 @@
             <h3 class="mb-4 font-semibold text-(--color-text-primary)">
               {{ 'portfolio.home.usedAt' | translate: { company: company() } }}
             </h3>
-            <ul
-              class="flex flex-wrap gap-x-7 gap-y-3 text-xl sm:text-[1.75rem] leading-snug tracking-tight"
-            >
+            <ul class="flex flex-wrap gap-x-7 gap-y-3 text-3xl sm:text-5xl">
               @for (skill of workSkills(); track skill.id) {
                 <li
-                  class="text-(--color-text-secondary)"
+                  class="poster inline-flex items-center gap-2.5"
                   appTrackInterest
                   [trackType]="'skill'"
                   [trackKey]="'' + skill.id"
                   [trackLabel]="skill.name"
                 >
+                  <app-skill-icon class="size-[0.7em]" [name]="skill.name" />
                   {{ skill.name }}
                 </li>
               }
@@ -31,19 +30,29 @@
             <h3 class="mb-3 font-semibold text-(--color-text-primary)">
               {{ 'portfolio.home.mostUsedInProjects' | translate }}
             </h3>
-            <ul class="border-t border-(--color-divider)">
+            <ul class="grid gap-3.5">
               @for (skill of projectSkills(); track skill.id) {
                 <li
-                  class="flex items-baseline justify-between gap-4 py-2 border-b border-(--color-divider) text-(--color-text-secondary)"
+                  class="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 font-medium"
                   appTrackInterest
                   [trackType]="'skill'"
                   [trackKey]="'' + skill.id"
                   [trackLabel]="skill.name"
                 >
                   {{ skill.name }}
-                  <span class="font-mono text-sm text-(--color-text-muted)">{{
+                  <span class="text-sm text-(--color-text-muted)">{{
                     'portfolio.home.projectCount' | translate: { count: skill.count }
                   }}</span>
+                  <!-- Filled part: share of all projects -->
+                  <span
+                    class="col-span-2 h-2 overflow-hidden rounded-sm bg-(--color-divider)"
+                    aria-hidden="true"
+                  >
+                    <span
+                      class="block h-full bg-(--color-accent)"
+                      [style.width.%]="(skill.count / projectCount()) * 100"
+                    ></span>
+                  </span>
                 </li>
               }
             </ul>

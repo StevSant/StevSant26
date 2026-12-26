@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SectionHeadingComponent } from '@shared/components/section-heading/section-heading.component';
+import { SkillIconComponent } from '@shared/components/skill-icon/skill-icon.component';
 import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
 import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
@@ -16,6 +17,7 @@ const MAX_PROJECT_SKILLS = 6;
     RouterLink,
     ScrollRevealDirective,
     SectionHeadingComponent,
+    SkillIconComponent,
     TrackInterestDirective,
     TranslatePipe,
   ],
@@ -36,6 +38,8 @@ export class PortfolioSkillsSummaryComponent {
       (usage) => this.data.getSkillName(usage),
     );
   });
+
+  protected readonly projectCount = computed(() => this.data.projects().length);
 
   protected readonly projectSkills = computed(() => {
     const families = this.data

@@ -2,7 +2,11 @@
   <app-portfolio-grid-skeleton />
 } @else {
   <app-portfolio-page>
-    <app-section-heading [level]="1" [heading]="'portfolio.sections.projects' | translate" />
+    <app-section-heading
+      icon="projects"
+      [level]="1"
+      [heading]="'portfolio.sections.projects' | translate"
+    />
 
     @if (data.projects().length === 0) {
       <app-empty-state [message]="'portfolio.empty.projects' | translate" />

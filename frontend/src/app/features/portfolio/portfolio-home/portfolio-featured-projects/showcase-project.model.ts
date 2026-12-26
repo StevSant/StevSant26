@@ -8,5 +8,5 @@ export interface ShowcaseProject {
   imageAlt: string | null;
   /** Placement and competition, for projects born in one. Empty otherwise. */
   award: string;
-  skills: string;
+  skills: string[];
 }

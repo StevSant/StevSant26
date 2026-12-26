@@ -1,6 +1,7 @@
 /* Portfolio Dashboard - Global Styles with Theme System */
 @import './styles/fonts.css';
 @import './styles/base.css';
+@import './styles/stage.css';
 @import './styles/typography.css';
 @import './styles/buttons.css';
 @import './styles/cards.css';

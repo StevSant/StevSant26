@@ -602,8 +602,6 @@
       },
       "roleAt": "{{role}} at {{company}}",
       "currentWork": "What I do now",
-      "earlierAt": "Earlier at {{company}}",
-      "alsoOngoing": "Also ongoing",
       "viewAllExperience": "View all experience",
       "usedAt": "What I use at {{company}}",
       "mostUsedInProjects": "Most used in projects",
@@ -617,6 +615,11 @@
       "contact": {
         "title": "Let's talk",
         "available": "I'm open to new roles, based in {{location}}."
+      },
+      "trace": {
+        "title": "How I got here",
+        "hint": "Open any bar or mark to see the details.",
+        "awards": "Awards"
       }
     },
     "skillLevel": {

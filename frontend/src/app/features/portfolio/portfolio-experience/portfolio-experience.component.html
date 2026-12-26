@@ -2,10 +2,16 @@
   <app-portfolio-timeline-skeleton />
 } @else {
   <app-portfolio-page>
-    <app-section-heading [level]="1" [heading]="'portfolio.sections.experience' | translate" />
+    <app-section-heading
+      icon="briefcase"
+      [level]="1"
+      [heading]="'portfolio.sections.experience' | translate"
+    />
 
     @for (group of companies(); track group.company) {
-      <section class="border-t border-(--color-border-primary) py-8 sm:py-10">
+      <section
+        class="border-t border-(--color-border-primary) py-8 sm:py-10 first-of-type:border-t-0 first-of-type:pt-0"
+      >
         <h2 class="mb-6 flex items-center gap-3 text-lg font-medium text-(--color-text-secondary)">
           @if (group.logoUrl) {
             <img

@@ -147,6 +147,7 @@ export class PortfolioHomeComponent implements OnInit {
     return this.data
       .competitions()
       .map((competition) => ({
+        icon: 'trophy' as const,
         value: getHeadlinePart(this.data.getEntityTranslation(competition, 'result')),
         detail: this.data.getEntityTranslation(competition, 'name').replace(/\s+[–—-]\s+/, ', '),
         link: ['competitions', competition.id],
@@ -161,11 +162,12 @@ export class PortfolioHomeComponent implements OnInit {
     const year = this.firstExperienceStart()?.getFullYear() ?? '';
     const projects = this.data.projects().length;
     return [
-      { count: years, key: 'years', link: ['experience'] },
-      { count: projects, key: 'projects', link: ['projects'] },
+      { count: years, key: 'years', icon: 'calendar' as const, link: ['experience'] },
+      { count: projects, key: 'projects', icon: 'projects' as const, link: ['projects'] },
     ]
       .filter(({ count }) => count > 1)
-      .map(({ count, key, link }) => ({
+      .map(({ count, key, icon, link }) => ({
+        icon,
         value: this.translate.instant(`portfolio.home.facts.${key}`, { count }),
         detail: this.translate.instant(`portfolio.home.facts.${key}Detail`, { year }),
         link,

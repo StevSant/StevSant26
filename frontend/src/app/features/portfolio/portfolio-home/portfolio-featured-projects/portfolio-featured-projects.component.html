@@ -1,34 +1,37 @@
 @if (lead(); as leadProject) {
   <section class="home-section">
     <div class="max-w-6xl mx-auto">
-      <app-section-heading [heading]="'portfolio.home.featuredProjects' | translate" />
+      <app-section-heading
+        icon="projects"
+        [heading]="'portfolio.home.featuredProjects' | translate"
+      />
 
       <article
-        class="group relative grid gap-5 lg:grid-cols-12 lg:gap-12 lg:items-center"
+        class="group relative grid gap-5 lg:grid-cols-12 lg:gap-12 lg:items-end"
         appTrackInterest
         [trackType]="'project'"
         [trackKey]="'' + leadProject.id"
         [trackLabel]="leadProject.title"
       >
-        <div class="lg:col-span-7">
+        <div class="lg:col-span-8">
           <ng-container
             *ngTemplateOutlet="
               picture;
               context: {
                 project: leadProject,
                 shape: 'aspect-16/10',
-                sizes: '(min-width: 1152px) 640px, (min-width: 1024px) 56vw, 100vw',
+                sizes: '(min-width: 1152px) 660px, (min-width: 1024px) 58vw, 100vw',
               }
             "
           />
         </div>
-        <div class="lg:col-span-5">
+        <div class="lg:col-span-4">
           <ng-container
             *ngTemplateOutlet="
               summary;
               context: {
                 project: leadProject,
-                titleClass: 'text-2xl sm:text-3xl',
+                titleClass: 'text-5xl sm:text-6xl',
                 clamp: 'line-clamp-5',
               }
             "
@@ -54,7 +57,7 @@
                   picture;
                   context: {
                     project,
-                    shape: 'aspect-16/10 md:aspect-auto md:h-52 lg:h-72',
+                    shape: 'aspect-16/10 md:aspect-auto md:h-60 lg:h-[23rem]',
                     sizes: '(min-width: 768px) 55vw, 100vw',
                   }
                 "
@@ -63,7 +66,11 @@
                 <ng-container
                   *ngTemplateOutlet="
                     summary;
-                    context: { project, titleClass: 'text-xl sm:text-2xl', clamp: 'line-clamp-3' }
+                    context: {
+                      project,
+                      titleClass: 'text-4xl sm:text-[2.75rem]',
+                      clamp: 'line-clamp-3',
+                    }
                   "
                 />
               </div>
@@ -81,28 +88,27 @@
 
 <ng-template #picture let-project="project" let-shape="shape" let-sizes="sizes">
   @if (project.imageUrl) {
-    <app-progressive-image
-      class="shared-project-image block"
-      [style.view-transition-name]="'project-image-' + project.id"
+    <app-ambient-image
+      [class]="shape"
+      [transitionName]="'project-image-' + project.id"
       [src]="project.imageUrl"
       [alt]="
         project.imageAlt || ('portfolio.a11y.screenshotOf' | translate: { title: project.title })
       "
       [sizes]="sizes"
-      [containerClass]="shape + ' rounded-xl border border-(--color-card-border)'"
-      imgClass="object-cover object-left-top transition-transform duration-500 ease-out-quint motion-safe:group-hover:scale-[1.02]"
     />
   }
 </ng-template>
 
 <ng-template #summary let-project="project" let-titleClass="titleClass" let-clamp="clamp">
   @if (project.award) {
-    <p class="mb-2 font-medium text-(--color-text-secondary)">{{ project.award }}</p>
+    <p
+      class="mb-3 inline-flex w-fit items-center gap-2 rounded-md bg-(--color-accent) px-2.5 py-1 font-semibold text-(--btn-primary-text)"
+    >
+      <app-line-icon name="trophy" />{{ project.award }}
+    </p>
   }
-  <h3
-    class="font-display font-semibold leading-tight tracking-tight text-(--color-text-primary) text-balance"
-    [class]="titleClass"
-  >
+  <h3 class="poster text-(--color-text-primary) text-balance" [class]="titleClass">
     <!-- The link covers the whole article; the demo link sits above it. -->
     <a
       [routerLink]="['projects', project.id]"
@@ -115,8 +121,18 @@
       {{ project.description }}
     </p>
   }
-  @if (project.skills) {
-    <p class="mt-4 text-sm text-(--color-text-muted)">{{ project.skills }}</p>
+  @if (project.skills.length > 0) {
+    <ul
+      class="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm text-(--color-text-secondary)"
+      [attr.aria-label]="'portfolio.facts.stack' | translate"
+    >
+      @for (skill of project.skills; track skill) {
+        <li class="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <app-skill-icon class="size-4" [name]="skill" />
+          {{ skill }}
+        </li>
+      }
+    </ul>
   }
   @if (project.demoUrl) {
     <a

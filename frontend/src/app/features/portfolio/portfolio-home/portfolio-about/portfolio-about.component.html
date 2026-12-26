@@ -1,11 +1,11 @@
 @if (bio()) {
   <section class="home-section">
     <div class="max-w-6xl mx-auto">
-      <app-section-heading [heading]="'portfolio.sections.about' | translate" />
+      <app-section-heading icon="user" [heading]="'portfolio.sections.about' | translate" />
 
       <div class="grid gap-12 lg:grid-cols-12 lg:gap-16">
         <div
-          class="prose-cms lg:col-span-7 text-lg text-(--color-text-secondary)"
+          class="prose-cms prose-lead lg:col-span-7 text-lg text-(--color-text-secondary)"
           [innerHTML]="bio() | safeHtml"
         ></div>
 

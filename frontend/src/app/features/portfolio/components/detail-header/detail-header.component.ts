@@ -13,7 +13,7 @@ import { SkillTagsComponent } from '../skill-tags/skill-tags.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, LineIconComponent, SkillTagsComponent, TranslatePipe],
   templateUrl: './detail-header.component.html',
-  host: { class: 'block' },
+  host: { class: 'block page-band' },
 })
 export class DetailHeaderComponent {
   backLink = input.required<(string | number)[]>();

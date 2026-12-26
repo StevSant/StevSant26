@@ -29,6 +29,25 @@
   src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2');
 }
 
+/* Special Gothic Condensed One: latin subset, SIL Open Font License. Titles only (.poster). */
+@font-face {
+  font-family: 'Special Gothic Condensed One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/special-gothic-condensed-latin.woff2') format('woff2');
+}
+
+/* Arial scaled to the poster face's metrics, so titles do not reflow when it arrives. */
+@font-face {
+  font-family: 'Special Gothic Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 72.8%;
+  ascent-override: 138.7%;
+  descent-override: 41.2%;
+  line-gap-override: 0%;
+}
+
 /* The small icon set covers every icon used by the public pages. */
 @font-face {
   font-family: 'Material Symbols Subset';

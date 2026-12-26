@@ -1,19 +1,13 @@
-<!-- Mirrors the hero and proof strip, so nothing jumps when the content arrives -->
-<div class="px-4 sm:px-6 lg:px-8 pt-8 pb-12 sm:pt-14 lg:pt-20 lg:pb-20" aria-hidden="true">
-  <div
-    class="max-w-6xl mx-auto grid gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-16 lg:items-center"
-  >
-    <div
-      class="skeleton-shimmer w-24 sm:w-32 lg:w-full lg:order-last aspect-square lg:aspect-4/5"
-    ></div>
-    <div>
-      <app-skeleton width="11rem" height="1.25rem" />
-      <div class="mt-4 grid gap-2">
-        <app-skeleton width="min(75%, 22rem)" height="clamp(2rem, 10vw, 4rem)" />
-        <app-skeleton width="min(95%, 32rem)" height="clamp(2rem, 10vw, 4rem)" />
+<!-- Mirrors the hero, so nothing jumps when the content arrives -->
+<div class="px-4 sm:px-6 lg:px-8" aria-hidden="true">
+  <div class="max-w-6xl mx-auto pt-60 pb-10 sm:pt-88 lg:flex lg:min-h-136 lg:items-center lg:py-14">
+    <div class="w-full max-w-2xl">
+      <div class="grid gap-3">
+        <app-skeleton width="60%" height="clamp(3rem, 9vw, 6rem)" />
+        <app-skeleton width="95%" height="clamp(3rem, 9vw, 6rem)" />
       </div>
-      <div class="mt-6 grid gap-3">
-        <app-skeleton width="min(85%, 24rem)" height="1.75rem" />
+      <div class="mt-7 grid gap-4">
+        <app-skeleton width="min(85%, 26rem)" height="2rem" />
         <app-skeleton width="min(95%, 20rem)" height="1.5rem" />
       </div>
       <div class="mt-9 flex gap-3">
@@ -23,15 +17,4 @@
     </div>
   </div>
 </div>
-<div class="px-4 sm:px-6 lg:px-8" aria-hidden="true">
-  <div
-    class="max-w-6xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-7 lg:gap-x-10 border-y border-(--color-divider) py-7 sm:py-8"
-  >
-    @for (_ of [1, 2, 3, 4]; track $index) {
-      <div class="grid gap-2">
-        <app-skeleton width="60%" height="1.75rem" />
-        <app-skeleton width="90%" height="1.25rem" />
-      </div>
-    }
-  </div>
-</div>
+<div class="stage--deep h-112" aria-hidden="true"></div>

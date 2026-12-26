@@ -15,7 +15,7 @@ export const PORTFOLIO_NAV_LINKS: readonly {
   {
     path: 'competitions',
     labelKey: 'portfolio.nav.competitions',
-    icon: 'sparkle',
+    icon: 'trophy',
     isPrimary: false,
   },
   { path: 'events', labelKey: 'portfolio.nav.events', icon: 'calendar', isPrimary: false },

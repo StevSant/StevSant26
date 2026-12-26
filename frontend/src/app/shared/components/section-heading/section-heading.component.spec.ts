@@ -12,7 +12,7 @@ function render(inputs: Record<string, unknown>): HTMLElement {
 describe('SectionHeadingComponent', () => {
   it('renders an h2 without a subheading by default', () => {
     const element = render({ heading: 'Projects' });
-    expect(element.querySelector('h2')?.textContent).toBe('Projects');
+    expect(element.querySelector('h2')?.textContent.trim()).toBe('Projects');
     expect(element.querySelector('h1')).toBeNull();
     expect(element.querySelector('p')).toBeNull();
   });

@@ -2,8 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Project } from '@core/models';
-import { ProgressiveImageComponent } from '@shared/components/progressive-image/progressive-image.component';
+import { AmbientImageComponent } from '@shared/components/ambient-image/ambient-image.component';
+import { LineIconComponent } from '@shared/components/line-icon';
 import { SectionHeadingComponent } from '@shared/components/section-heading/section-heading.component';
+import { SkillIconComponent } from '@shared/components/skill-icon/skill-icon.component';
 import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
 import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
@@ -17,11 +19,13 @@ const MAX_SKILLS = 7;
 @Component({
   selector: 'app-portfolio-featured-projects',
   imports: [
+    AmbientImageComponent,
+    LineIconComponent,
     NgTemplateOutlet,
-    ProgressiveImageComponent,
     RouterLink,
     ScrollRevealDirective,
     SectionHeadingComponent,
+    SkillIconComponent,
     TrackInterestDirective,
     TranslatePipe,
   ],
@@ -51,7 +55,7 @@ export class PortfolioFeaturedProjectsComponent {
       imageUrl: image?.url ?? null,
       imageAlt: image?.alt_text ?? null,
       award: this.awardOf(project),
-      skills: this.skillsOf(project).join(', '),
+      skills: this.skillsOf(project),
     };
   }
 
