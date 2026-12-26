@@ -1,0 +1,52 @@
+.hero {
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+/* Narrow screens: the portrait is a strip across the window, cropped to the face. */
+.hero__portrait {
+  display: block;
+  height: 13rem;
+  margin-inline: calc(50% - 50vw);
+}
+
+.hero__text {
+  padding-block: 1.75rem 2.5rem;
+  container-type: inline-size;
+}
+
+/* Sized so that the surnames fill the column. */
+.hero__name {
+  font-size: min(11.8cqi, 5.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+
+@media (min-width: 40rem) {
+  .hero__portrait {
+    height: 20rem;
+  }
+}
+
+/* Wide screens: the portrait fills the right side up to the window's edge. */
+@media (min-width: 64rem) {
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    gap: 3.5rem;
+    align-items: center;
+    grid-auto-rows: minmax(35rem, auto);
+  }
+
+  .hero__portrait {
+    order: 1;
+    /* Takes the height of the text column and never sets it, so nothing moves when it loads. */
+    height: 0;
+    min-height: 100%;
+    margin-inline: 0 calc(min(0px, (72rem - 100vw) / 2) - 2rem);
+  }
+
+  .hero__text {
+    padding-block: 3.5rem;
+  }
+}

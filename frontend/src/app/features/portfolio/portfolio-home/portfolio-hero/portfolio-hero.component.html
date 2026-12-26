@@ -1,200 +1,120 @@
-<!-- Hero Section -->
-<section class="relative pt-8 pb-12 sm:pt-10 sm:pb-16 lg:pt-12 lg:pb-24 px-4 sm:px-6 lg:px-8">
-  <!-- Banner Background with parallax -->
-  @if (bannerUrl()) {
-    <div
-      appScrollReveal
-      [revealParallax]="true"
-      [revealParallaxSpeed]="0.03"
-      class="absolute inset-0 z-0 cursor-pointer overflow-hidden"
-      (dblclick)="openImageModal(bannerUrl()!, 'Banner')"
-      title="Doble clic para ver en grande"
-    >
-      <img
-        [src]="bannerUrl()"
-        alt="Banner"
-        class="w-full h-full object-cover"
-        fetchpriority="high"
-      />
-      <div
-        class="absolute inset-0 opacity-70"
-        style="
-          background: linear-gradient(
-            to bottom,
-            var(--color-hero-gradient-start),
-            var(--color-hero-gradient-end)
-          );
-        "
-      ></div>
-    </div>
-  }
-
-  <div class="relative z-10 max-w-6xl mx-auto">
-    <div class="flex flex-col md:flex-row items-center gap-6 sm:gap-10 md:gap-16">
-      <!-- Avatar -->
-      @if (avatarUrl()) {
-        <div
-          class="shrink-0 cursor-pointer"
-          (dblclick)="openImageModal(avatarUrl()!, 'Avatar')"
-          title="Doble clic para ver en grande"
-        >
-          <img
-            [src]="avatarUrl()"
-            alt="Avatar"
-            fetchpriority="high"
-            class="w-32 h-32 sm:w-44 sm:h-44 md:w-56 md:h-56 rounded-full object-cover shadow-2xl ring-2 ring-(--color-accent)/20 ring-offset-4 ring-offset-(--color-bg-primary) hover:ring-4 hover:ring-(--color-accent)/40 transition-all"
-          />
-        </div>
+<section class="overflow-x-clip">
+  <div class="px-4 sm:px-6 lg:px-8">
+    <div class="hero">
+      @if (avatarUrl(); as avatar) {
+        <app-progressive-image
+          class="hero__portrait"
+          [src]="avatar"
+          [alt]="'portfolio.a11y.portraitOf' | translate: { name: fullName() }"
+          [priority]="true"
+          sizes="(min-width: 1024px) 40vw, 100vw"
+          containerClass="size-full"
+          imgClass="object-cover object-[50%_18%] sm:object-[50%_9%]"
+        />
       }
 
-      <!-- Hero Content -->
-      <div class="text-center md:text-left flex-1">
-        <h1
-          class="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 tracking-tight leading-tight gradient-text-animated"
-        >
-          {{ firstName() }} {{ lastName() }}
+      <div class="hero__text enter-sequence">
+        <h1 class="hero__name title enter-solid" style="--enter-step: 0">
+          <span class="block">{{ profile()?.first_name }}</span>
+          <span class="block">{{ profile()?.last_name }}</span>
         </h1>
-        @if (profileJobTitle()) {
+
+        @if (role()) {
           <p
-            class="text-(--color-text-secondary) text-lg sm:text-xl mb-2 font-light min-h-[1.75rem]"
+            class="mt-5 sm:mt-7 text-xl sm:text-[1.75rem] font-medium leading-snug"
+            style="--enter-step: 1"
           >
-            {{ typingText() }}
-            @if (showTypingCursor()) {
-              <span class="typing-cursor"></span>
+            @if (company()) {
+              {{ 'portfolio.home.roleAt' | translate: { role: role(), company: company() } }}
+            } @else {
+              {{ role() }}
             }
           </p>
         }
-        <!-- Badges -->
-        <div class="flex flex-wrap justify-center md:justify-start gap-2 mb-5">
-          @if (isAvailable() !== undefined) {
-            <div
-              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider border"
-              [class]="
-                isAvailable()
-                  ? 'bg-(--color-success-bg) text-(--color-success) border-(--color-success-border)'
-                  : 'bg-(--color-bg-tertiary) text-(--color-text-muted) border-(--color-border-primary)'
-              "
-            >
-              <span class="relative flex h-2 w-2">
-                @if (isAvailable()) {
-                  <span
-                    class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 bg-(--color-success)"
-                  ></span>
-                }
-                <span
-                  class="relative inline-flex rounded-full h-2 w-2"
-                  [class]="isAvailable() ? 'bg-(--color-success)' : 'bg-(--color-text-disabled)'"
-                ></span>
-              </span>
-              {{
-                (isAvailable() ? 'portfolio.home.map.available' : 'portfolio.home.map.unavailable')
-                  | translate
-              }}
-            </div>
-          }
-          @if (yearsOfExperience() > 0) {
-            <div
-              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider border bg-(--color-bg-tertiary) text-(--color-text-secondary) border-(--color-border-primary)"
-            >
-              {{ yearsOfExperience() }}+ {{ 'portfolio.home.stats.yearsExperience' | translate }}
-            </div>
-          }
-        </div>
 
-        <!-- CTA Buttons -->
-        <div class="flex flex-wrap gap-3 justify-center md:justify-start mt-6">
-          <a
-            routerLink="projects"
-            class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-(--color-accent) text-(--btn-primary-text) text-sm font-medium tracking-wide hover:opacity-90 transition-opacity"
-          >
-            {{ 'portfolio.home.viewProjects' | translate }}
-            <mat-icon class="text-[16px]">chevron_right</mat-icon>
-          </a>
+        <ul
+          class="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-base text-(--color-text-secondary)"
+          style="--enter-step: 1"
+        >
+          <li class="inline-flex items-center gap-2.5">
+            <span
+              class="size-2.5 rounded-full"
+              [class]="
+                profile()?.is_available ? 'bg-(--color-success)' : 'bg-(--color-text-disabled)'
+              "
+              aria-hidden="true"
+            ></span>
+            {{
+              (profile()?.is_available
+                ? 'portfolio.home.map.available'
+                : 'portfolio.home.map.unavailable'
+              ) | translate
+            }}
+          </li>
+          @if (location()) {
+            <li class="inline-flex items-center gap-2">
+              <app-line-icon name="pin" />
+              {{ location() }}
+              @if (gmtOffset()) {
+                <span class="text-(--color-text-muted)">({{ gmtOffset() }})</span>
+              }
+            </li>
+          }
+        </ul>
+
+        <div class="mt-7 sm:mt-9 flex flex-wrap items-center gap-3" style="--enter-step: 2">
+          @if (cv.preferred(); as document) {
+            <button
+              type="button"
+              class="home-button home-button--primary"
+              [disabled]="cv.downloading()"
+              appTrackInterest
+              [trackType]="'cta'"
+              trackKey="cv"
+              trackLabel="CV"
+              (click)="cv.download(document)"
+            >
+              <app-line-icon name="download" />
+              {{ 'portfolio.downloadCV' | translate }}
+            </button>
+          }
           <a
             routerLink="contact"
+            class="home-button home-button--secondary"
             appTrackInterest
             [trackType]="'cta'"
             trackKey="contact"
             trackLabel="Contact"
-            class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-(--color-divider) text-(--color-text-secondary) text-sm font-medium tracking-wide hover:border-(--color-accent) hover:text-(--color-accent) transition-all"
           >
+            <app-line-icon name="mail" />
             {{ 'portfolio.home.getInTouch' | translate }}
           </a>
-          @if (cvDocuments().length > 0) {
-            <div class="relative">
-              <button
-                type="button"
-                (click)="toggleCvMenu()"
-                appTrackInterest
-                [trackType]="'cta'"
-                trackKey="cv"
-                trackLabel="CV"
-                class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-(--color-divider) text-(--color-text-secondary) text-sm font-medium tracking-wide hover:border-(--color-accent) hover:text-(--color-accent) transition-all"
+          <span class="flex gap-5 px-1 sm:pl-3">
+            @if (profile()?.linkedin_url; as url) {
+              <a
+                class="home-link inline-flex items-center gap-2 py-2.5"
+                [href]="url"
+                target="_blank"
+                rel="noopener noreferrer"
+                ><app-line-icon name="linkedin" />LinkedIn</a
               >
-                <mat-icon class="text-[16px]">download</mat-icon>
-                {{ 'portfolio.downloadCV' | translate }}
-                <mat-icon class="text-[14px] transition-transform" [class.rotate-180]="cvMenuOpen()"
-                  >expand_more</mat-icon
-                >
-              </button>
-              @if (cvMenuOpen()) {
-                <div
-                  class="absolute left-0 mt-2 w-64 bg-(--color-bg-secondary) border border-(--color-border-primary) rounded-lg shadow-xl z-50 py-1 max-h-72 overflow-y-auto"
-                >
-                  <div class="px-4 py-2 border-b border-(--color-divider)">
-                    <p
-                      class="text-xs font-medium uppercase tracking-wider text-(--color-text-muted)"
-                    >
-                      {{ 'portfolio.nav.cvDocuments' | translate }}
-                    </p>
-                  </div>
-                  @for (cv of cvDocuments(); track cv.id) {
-                    <div class="px-4 py-3 hover:bg-(--color-bg-tertiary) transition-colors">
-                      <div class="flex items-center justify-between">
-                        <div class="min-w-0 flex-1">
-                          <p class="text-sm font-medium text-(--color-text-primary) truncate">
-                            {{ cv.label || cv.file_name || 'CV' }}
-                          </p>
-                          @if (cv.language) {
-                            <p class="text-xs text-(--color-text-muted)">
-                              {{ cv.language.name }}
-                            </p>
-                          }
-                        </div>
-                        <div class="flex items-center gap-1 shrink-0 ml-3">
-                          <!-- View -->
-                          <a
-                            [href]="cv.url"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            (click)="closeCvMenu()"
-                            class="p-1.5 rounded-md text-(--color-text-muted) hover:text-(--color-accent) hover:bg-(--color-bg-primary) transition-colors"
-                            [title]="'portfolio.nav.viewCV' | translate"
-                          >
-                            <mat-icon class="text-[16px]">visibility</mat-icon>
-                          </a>
-                          <!-- Download -->
-                          <button
-                            type="button"
-                            [disabled]="downloading()"
-                            (click)="downloadCv(cv); closeCvMenu()"
-                            class="p-1.5 rounded-md text-(--color-text-muted) hover:text-(--color-accent) hover:bg-(--color-bg-primary) transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                            [title]="'portfolio.downloadCV' | translate"
-                          >
-                            <mat-icon class="text-[16px]">download</mat-icon>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  }
-                </div>
-              }
-            </div>
-          }
+            }
+            @if (profile()?.github_url; as url) {
+              <a
+                class="home-link inline-flex items-center gap-2 py-2.5"
+                [href]="url"
+                target="_blank"
+                rel="noopener noreferrer"
+                ><app-line-icon name="github" />GitHub</a
+              >
+            }
+          </span>
         </div>
-
-        <div class="hidden md:block w-24 h-px bg-(--color-accent) mt-8 opacity-50"></div>
       </div>
     </div>
+  </div>
+
+  <div class="stage--deep px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+    <app-portfolio-career-trace class="max-w-6xl mx-auto" />
   </div>
 </section>

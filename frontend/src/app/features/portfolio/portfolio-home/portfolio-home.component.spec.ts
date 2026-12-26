@@ -92,26 +92,31 @@ describe('PortfolioHomeComponent', () => {
     expect(fixture.componentInstance.pinnedProjects()).toEqual([]);
   });
 
-  it('openImageModal sets modal state correctly', () => {
-    const fixture = TestBed.createComponent(PortfolioHomeComponent);
-    const component = fixture.componentInstance;
+  it('currentExperience picks the newest role that has started and not ended', () => {
+    mockDataService.experiences.set([
+      { id: 1, company: 'Undated', start_date: null, end_date: null },
+      { id: 2, company: 'Current', start_date: '2026-06-01', end_date: null },
+      { id: 3, company: 'Older', start_date: '2023-09-15', end_date: null },
+    ]);
 
-    component.openImageModal({ url: 'https://example.com/img.png', alt: 'Test image' });
-
-    expect(component.showImageModal()).toBe(true);
-    expect(component.modalImageUrl()).toBe('https://example.com/img.png');
-    expect(component.modalImageAlt()).toBe('Test image');
+    const component = TestBed.createComponent(PortfolioHomeComponent).componentInstance;
+    expect(component.currentExperience()?.id).toBe(2);
+    expect(component.currentCompany()).toBe('Current');
   });
 
-  it('closeImageModal resets modal state', () => {
-    const fixture = TestBed.createComponent(PortfolioHomeComponent);
-    const component = fixture.componentInstance;
+  it('proofFacts lists award placements and skips competitions without a result', () => {
+    mockDataService.getEntityTranslation.mockImplementation(
+      (entity: any, field: string) => entity[field] ?? '',
+    );
+    mockDataService.competitions.set([
+      { id: 5, result: '1st place 🥇 – 2026 edition', name: 'Contest 2026 – AI' },
+      { id: 6, result: '', name: 'Another contest' },
+    ]);
 
-    component.openImageModal({ url: 'https://example.com/img.png', alt: 'Test' });
-    component.closeImageModal();
-
-    expect(component.showImageModal()).toBe(false);
-    expect(component.modalImageUrl()).toBeNull();
+    const component = TestBed.createComponent(PortfolioHomeComponent).componentInstance;
+    expect(component.proofFacts()).toEqual([
+      { icon: 'trophy', value: '1st place', detail: 'Contest 2026, AI', link: ['competitions', 5] },
+    ]);
   });
 
   it('yearsOfExperience returns 0 when experiences array is empty', () => {

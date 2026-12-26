@@ -1,0 +1,74 @@
+/* ============================================
+   Tonal blocks
+   Large areas one step away from the page background, mixed from the active theme's own colours:
+   greys in the black and white themes. Muted text is raised a step to stay readable on them.
+   ============================================ */
+:root {
+  --stage-bg: color-mix(in srgb, var(--color-text-primary) 7%, var(--color-bg-primary));
+}
+
+.stage--deep,
+.band,
+.page-band {
+  --color-text-muted: var(--color-text-secondary);
+}
+
+.stage--deep,
+.band {
+  background-color: var(--stage-bg);
+}
+
+/* Opening of an inner page: a tonal block as wide as the window behind content in the page column.
+   The negative margin cancels the top padding of app-portfolio-page. */
+.page-band {
+  --page-band-offset: 2.5rem;
+  position: relative;
+  isolation: isolate;
+  margin-top: calc(-1 * var(--page-band-offset));
+  margin-bottom: 2.5rem;
+  padding-block: 2.5rem;
+}
+
+.page-band::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  z-index: -1;
+  background-color: var(--stage-bg);
+}
+
+/* Large outline icon that tells the pages apart at a glance. */
+.page-band__icon.page-band__icon {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: none;
+  width: 9rem;
+  height: 9rem;
+  color: color-mix(in srgb, var(--color-text-primary) 30%, transparent);
+  transform: translateY(-50%);
+}
+
+.page-band__icon path {
+  stroke-width: 0.9;
+}
+
+@media (min-width: 48rem) {
+  .page-band__icon.page-band__icon {
+    display: block;
+  }
+}
+
+@media (min-width: 40rem) {
+  .page-band {
+    --page-band-offset: 3.5rem;
+    margin-bottom: 3.5rem;
+    padding-block: 3.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .page-band {
+    --page-band-offset: 4rem;
+  }
+}

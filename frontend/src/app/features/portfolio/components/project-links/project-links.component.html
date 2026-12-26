@@ -1,0 +1,29 @@
+@let isButton = appearance() === 'button';
+@let textLink =
+  'inline-flex items-center gap-1.5 py-1 text-sm font-medium whitespace-nowrap underline decoration-(--color-border-secondary) underline-offset-4 hover:decoration-current';
+<div class="flex flex-wrap items-center" [class]="isButton ? 'gap-3' : 'gap-x-5 gap-y-1'">
+  @if (project().demo_url; as demoUrl) {
+    <a
+      [href]="demoUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+      [class]="isButton ? 'btn-primary whitespace-nowrap' : textLink"
+    >
+      {{ demoLabelKey(demoUrl) | translate }}
+      <app-line-icon name="external" class="opacity-70" />
+      <span class="sr-only">{{ projectTitle() }}, {{ 'portfolio.a11y.newTab' | translate }}</span>
+    </a>
+  }
+  @if (project().url; as url) {
+    <a
+      [href]="url"
+      target="_blank"
+      rel="noopener noreferrer"
+      [class]="isButton ? 'btn-secondary whitespace-nowrap' : textLink"
+    >
+      {{ urlLabelKey(url) | translate }}
+      <app-line-icon name="external" class="opacity-70" />
+      <span class="sr-only">{{ projectTitle() }}, {{ 'portfolio.a11y.newTab' | translate }}</span>
+    </a>
+  }
+</div>

@@ -1,106 +1,87 @@
-<a href="#main-content" class="skip-link">
+<a href="#main-content" class="skip-link" (click)="skipToContent($event)">
   {{ 'portfolio.a11y.skipToContent' | translate }}
 </a>
-<app-scroll-progress />
+
 <div class="min-h-screen bg-(--color-bg-primary) flex flex-col">
-  <!-- Navigation -->
-  @if (data.loading()) {
-    <!-- Skeleton navbar -->
-    <div class="h-16 border-b border-(--color-divider) px-4 sm:px-6 lg:px-8">
-      <div class="max-w-6xl mx-auto flex items-center justify-between h-full">
-        <app-skeleton width="140px" height="1.25rem" />
-        <div class="hidden lg:flex items-center gap-6">
-          <app-skeleton width="60px" height="0.75rem" />
-          <app-skeleton width="60px" height="0.75rem" />
-          <app-skeleton width="60px" height="0.75rem" />
-          <app-skeleton width="60px" height="0.75rem" />
+  <!-- Always the same fixed element, loading or not, so nothing below it moves. -->
+  <header class="site-header" appDisclosure #menu="appDisclosure">
+    <app-scroll-progress />
+    <nav [attr.aria-label]="'portfolio.a11y.mainNavigation' | translate">
+      <div class="site-header__bar">
+        <a
+          class="site-header__brand"
+          routerLink="./"
+          [attr.aria-label]="brandName() + ', ' + ('portfolio.nav.home' | translate)"
+        >
+          {{ brandName() }}<span class="site-header__host">&#64;dev</span
+          ><span class="site-header__prompt">:~$</span>
+        </a>
+
+        <app-portfolio-navbar class="site-header__wide" />
+
+        <div class="site-header__actions">
+          <app-portfolio-palette-trigger class="site-header__search" />
+          <app-language-selector class="site-header__wide" />
+          <app-theme-toggle class="site-header__wide" />
+          <a
+            class="site-header__contact"
+            routerLink="contact"
+            routerLinkActive="site-header__contact--active"
+            ariaCurrentWhenActive="page"
+            appTrackInterest
+            [trackType]="'cta'"
+            trackKey="contact"
+            trackLabel="Contact"
+          >
+            {{ 'portfolio.nav.contact' | translate }}
+          </a>
+          @if (data.loading() || cv.documents().length > 0) {
+            <app-portfolio-cv-menu />
+          }
+          <button
+            type="button"
+            class="site-header__toggle"
+            [attr.aria-label]="
+              (menu.isOpen() ? 'portfolio.a11y.closeMenu' : 'portfolio.a11y.openMenu') | translate
+            "
+            [attr.aria-controls]="menu.panelId"
+            [attr.aria-expanded]="menu.isOpen()"
+            (click)="menu.toggle()"
+          >
+            <app-line-icon [name]="menu.isOpen() ? 'close' : 'menu'" />
+          </button>
         </div>
       </div>
-    </div>
-  } @else {
-    <nav
-      aria-label="Main navigation"
-      class="fixed top-0 left-0 right-0 z-50 bg-(--color-bg-primary)/90 backdrop-blur-md border-b border-(--color-divider)"
-    >
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex items-center justify-between h-16">
-          <a
-            routerLink="./"
-            class="text-lg font-semibold tracking-tight text-(--color-text-primary) cursor-pointer hover:text-(--color-accent) transition-colors font-mono"
-          >
-            @if (data.profile()?.nickname) {
-              <span class="text-(--color-accent)">{{ data.profile()?.nickname }}</span><span class="opacity-50">&#64;dev</span><span class="opacity-40">:~$</span>
-            } @else {
-              {{ data.profile()?.first_name }} {{ data.profile()?.last_name }}
-            }
-          </a>
 
-          <app-portfolio-navbar
-            [moreMenuOpen]="moreMenuOpen()"
-            [cvMenuOpen]="cvMenuOpen()"
-            (toggleMoreMenu)="toggleMoreMenu()"
-            (toggleCvMenu)="toggleCvMenu()"
-            (closeAllMenus)="closeAllMenus()"
-          />
-
-          <div class="lg:hidden flex items-center gap-1 sm:gap-2">
-            <app-theme-toggle />
-            <app-language-selector />
-            <button
-              (click)="toggleMobileMenu()"
-              [attr.aria-label]="
-                mobileMenuOpen()
-                  ? ('portfolio.a11y.closeMenu' | translate)
-                  : ('portfolio.a11y.openMenu' | translate)
-              "
-              [attr.aria-expanded]="mobileMenuOpen()"
-              class="text-(--color-text-muted) hover:text-(--color-text-primary) p-1"
-            >
-              @if (mobileMenuOpen()) {
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="1.5"
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              } @else {
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="1.5"
-                    d="M4 6h16M4 12h16M4 18h16"
-                  />
-                </svg>
-              }
-            </button>
-          </div>
-        </div>
-
-        @if (mobileMenuOpen()) {
-          <app-portfolio-mobile-menu (closeMobileMenu)="closeMobileMenu()" />
+      <div class="site-header__menu" [id]="menu.panelId" [hidden]="!menu.isOpen()">
+        @if (menu.isOpen()) {
+          <app-portfolio-mobile-menu (closeMobileMenu)="menu.close()" />
         }
       </div>
     </nav>
+  </header>
 
-    <!-- Backdrop for dropdowns -->
-    @if (moreMenuOpen() || cvMenuOpen()) {
-      <div class="fixed inset-0 z-40" (click)="closeAllMenus()"></div>
+  <!-- Child pages show their own loading skeletons. -->
+  <main id="main-content" class="flex-1 pt-16 overflow-x-clip" tabindex="-1">
+    @if (data.hasLoadFailed()) {
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <div
+          role="alert"
+          class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-(--color-border-primary) bg-(--color-bg-secondary) p-4 text-(--color-text-primary)"
+        >
+          <p>{{ 'portfolio.loadError.message' | translate }}</p>
+          <button type="button" class="btn-secondary" (click)="data.retryLoad()">
+            {{ 'portfolio.loadError.retry' | translate }}
+          </button>
+        </div>
+      </div>
     }
-  }
-
-  <!-- Main content (always rendered — child pages handle their own loading skeletons) -->
-  <main id="main-content" class="flex-1" [class.pt-16]="!data.loading()" role="main">
-    <router-outlet></router-outlet>
+    <router-outlet />
   </main>
 
-  <!-- Footer -->
   @if (!data.loading()) {
-    <app-portfolio-footer
-      [profileName]="footerDisplayName()"
-      [currentYear]="currentYear"
-    />
+    <app-portfolio-footer [profileName]="footerDisplayName()" [currentYear]="currentYear" />
   }
 </div>
+
+<app-portfolio-palette-host />

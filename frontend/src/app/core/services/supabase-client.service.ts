@@ -29,6 +29,11 @@ export class SupabaseClientService {
       this.supabase = createClient(environment.supabaseUrl, environment.supabaseKey);
       this.initializeAuth();
     } else {
+      // Prerendering only reads public rows: no session to persist and no refresh timer, which
+      // would otherwise keep the build process alive.
+      this.supabase = createClient(environment.supabaseUrl, environment.supabaseKey, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      });
       this.loading.set(false);
     }
   }

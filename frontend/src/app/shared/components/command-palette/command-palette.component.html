@@ -1,0 +1,97 @@
+<dialog
+  #dialog
+  class="palette"
+  tabindex="-1"
+  [attr.aria-label]="'portfolio.palette.title' | translate"
+  (cancel)="close($event)"
+  (close)="onNativeClose()"
+  (click)="onDialogClick($event)"
+  (keydown)="onKeydown($event)"
+>
+  <div class="palette__body">
+    <div class="palette__search">
+      <span class="palette__prompt" aria-hidden="true">~$</span>
+      <input
+        #searchBox
+        class="palette__input"
+        type="text"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-controls="palette-results"
+        [attr.aria-expanded]="results().length > 0"
+        [attr.aria-activedescendant]="activeItem() ? optionId(activeItem()!) : null"
+        [attr.aria-label]="'portfolio.palette.title' | translate"
+        [placeholder]="'portfolio.palette.placeholder' | translate"
+        [value]="query()"
+        (input)="query.set(searchBox.value)"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="go"
+      />
+      <button
+        type="button"
+        class="palette__close"
+        [attr.aria-label]="'portfolio.palette.close' | translate"
+        (click)="close()"
+      >
+        <app-line-icon name="close" />
+      </button>
+    </div>
+
+    <p class="sr-only" role="status">
+      @if (query().trim()) {
+        {{
+          (results().length === 1 ? 'portfolio.palette.oneResult' : 'portfolio.palette.resultCount')
+            | translate: { count: results().length }
+        }}
+      }
+    </p>
+
+    <div
+      id="palette-results"
+      class="palette__results"
+      role="listbox"
+      [attr.aria-label]="'portfolio.palette.results' | translate"
+    >
+      @for (section of sections(); track section.group) {
+        <div role="group" [attr.aria-labelledby]="'palette-group-' + section.group">
+          <div class="palette__group" role="presentation" [id]="'palette-group-' + section.group">
+            {{ 'portfolio.palette.groups.' + section.group | translate }}
+          </div>
+          @for (item of section.items; track item.id) {
+            <!-- Keyboard users drive the options from the combobox, so they take no focus. -->
+            <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+            <div
+              role="option"
+              class="palette__option"
+              [id]="optionId(item)"
+              [attr.aria-selected]="item === activeItem()"
+              (pointermove)="activeIndex.set(results().indexOf(item))"
+              (click)="select(item)"
+            >
+              <app-line-icon class="palette__icon" [name]="item.icon" />
+              <span class="palette__label">{{ item.label }}</span>
+              @if (detailFor(item); as detail) {
+                <span class="palette__detail">{{ detail }}</span>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    @if (results().length === 0) {
+      <p class="palette__empty">
+        {{ 'portfolio.palette.empty' | translate: { query: query().trim() } }}
+      </p>
+    }
+
+    <div class="palette__footer" aria-hidden="true">
+      <code class="palette__command">{{ activeItem()?.command }}</code>
+      <span><kbd>↑</kbd><kbd>↓</kbd> {{ 'portfolio.palette.hintMove' | translate }}</span>
+      <span><kbd>↵</kbd> {{ 'portfolio.palette.hintRun' | translate }}</span>
+      <span><kbd>esc</kbd> {{ 'portfolio.palette.hintClose' | translate }}</span>
+    </div>
+  </div>
+</dialog>

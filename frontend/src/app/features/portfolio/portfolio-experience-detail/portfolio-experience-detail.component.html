@@ -1,275 +1,61 @@
-<section class="py-12 sm:py-16 lg:py-24 px-4 sm:px-6 lg:px-8">
-  <div class="max-w-4xl mx-auto">
-    <!-- Back link -->
-    <a
-      routerLink="../"
-      class="inline-flex items-center gap-2 text-sm text-(--color-text-muted) hover:text-(--color-accent) transition-colors mb-6 sm:mb-8"
-    >
-      <mat-icon class="text-[16px]">chevron_left</mat-icon>
-      {{ 'portfolio.backToList' | translate }}
-    </a>
+@if (experience(); as item) {
+  <app-portfolio-page>
+    <app-detail-header
+      [backLink]="backLink"
+      [backLabel]="'portfolio.nav.experience' | translate"
+      [heading]="role()"
+      [subheading]="item.company"
+      [logoUrl]="item.company_image_url ?? null"
+      [lede]="description().lede"
+      [facts]="facts()"
+      [usages]="usages()"
+    />
 
-    @if (experience(); as exp) {
-      <article>
-        <!-- Header -->
-        <div class="mb-6 sm:mb-8 pb-6 sm:pb-8 border-b border-(--color-divider)">
-          <div class="flex items-start gap-4 sm:gap-5">
-            @if (exp.company_image_url) {
-              <img
-                [src]="exp.company_image_url"
-                [alt]="exp.company"
-                width="64"
-                height="64"
-                loading="eager"
-                class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover border border-(--color-border-primary) shrink-0"
-              />
-            }
-            <div class="min-w-0">
-              <h1
-                class="text-2xl sm:text-3xl font-semibold text-(--color-text-primary) tracking-tight mb-1"
-              >
-                {{ data.getEntityTranslation(exp, 'role') }}
-              </h1>
-              <p class="text-lg text-(--color-accent) font-medium tracking-wide">
-                {{ exp.company }}
-              </p>
-
-              <div class="flex flex-wrap items-center gap-2 mt-3">
-                <span class="text-sm text-(--color-text-muted) uppercase tracking-wider">
-                  {{ data.formatDateRange(exp.start_date, exp.end_date) }}
-                </span>
-                @if (data.formatDuration(exp.start_date, exp.end_date)) {
-                  <span
-                    class="px-2 py-0.5 rounded-full bg-(--color-accent)/10 text-(--color-accent) font-medium text-xs border border-(--color-accent)/20"
-                  >
-                    {{ data.formatDuration(exp.start_date, exp.end_date) }}
-                  </span>
-                }
-                @if (isOngoing(exp)) {
-                  <span
-                    class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-(--color-bg-tertiary) text-(--color-text-secondary) text-xs border border-(--color-border-primary)"
-                  >
-                    <span class="w-1.5 h-1.5 rounded-full bg-(--color-accent)"></span>
-                    {{ 'portfolio.ongoing' | translate }}
-                  </span>
-                }
-              </div>
-            </div>
-          </div>
-
-          <!-- Documents toggle button -->
-          @if (documents().length > 0) {
-            <button
-              type="button"
-              (click)="toggleDocuments()"
-              class="inline-flex items-center gap-2 mt-4 px-3 py-1.5 rounded-lg text-sm border transition-all"
-              [class]="
-                showDocuments()
-                  ? 'bg-(--color-accent)/10 border-(--color-accent)/30 text-(--color-accent)'
-                  : 'bg-(--color-bg-secondary) border-(--color-border-primary) text-(--color-text-muted) hover:border-(--color-accent)/30 hover:text-(--color-accent)'
-              "
-            >
-              <mat-icon class="text-[16px]">description</mat-icon>
-              {{ 'portfolio.documents' | translate }}
-              <span
-                class="inline-flex items-center justify-center w-5 h-5 text-xs font-medium rounded-full bg-(--color-accent)/15 text-(--color-accent)"
-              >
-                {{ documents().length }}
-              </span>
-              <mat-icon
-                class="text-[14px] transition-transform"
-                [class.rotate-180]="showDocuments()"
-                >expand_more</mat-icon
-              >
-            </button>
-
-            @if (showDocuments()) {
-              <div class="mt-2 space-y-1.5">
-                @for (doc of documents(); track doc.id) {
-                  <a
-                    [href]="doc.url"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="group flex items-center gap-3 px-3 py-2 rounded-lg bg-(--color-bg-secondary) border border-(--color-border-primary) hover:border-(--color-accent)/30 transition-all"
-                  >
-                    <mat-icon class="text-[16px] text-(--color-accent) shrink-0"
-                      >description</mat-icon
-                    >
-                    <div class="flex-1 min-w-0">
-                      <p
-                        class="text-sm font-medium text-(--color-text-primary) group-hover:text-(--color-accent) transition-colors truncate"
-                      >
-                        {{ data.getDocumentLabel(doc) }}
-                      </p>
-                      @if (data.getDocumentDescription(doc)) {
-                        <p class="text-xs text-(--color-text-muted) truncate">
-                          {{ data.getDocumentDescription(doc) }}
-                        </p>
-                      }
-                    </div>
-                    <mat-icon
-                      class="text-[14px] text-(--color-text-muted) group-hover:text-(--color-accent) transition-colors shrink-0"
-                      >open_in_new</mat-icon
-                    >
-                  </a>
-                }
-              </div>
-            }
-          }
-        </div>
-
-        <!-- Image Gallery -->
+    <div class="mt-10 flex flex-col gap-12 sm:mt-12 sm:gap-16">
+      @if (rolesAtCompany().length > 1) {
+        <app-company-roles [roles]="rolesAtCompany()" [currentId]="item.id" />
+      }
+      @if (images().length > 0) {
         <app-image-gallery
           [images]="images()"
-          [fallbackAlt]="data.getEntityTranslation(exp, 'role')"
+          [fallbackAlt]="role()"
+          [transitionName]="'experience-image-' + item.id"
         />
+      }
 
-        <!-- Description -->
-        @if (data.getEntityTranslation(exp, 'description')) {
-          <div class="mb-10">
-            <h2
-              class="text-xs uppercase tracking-[0.2em] text-(--color-text-muted) mb-4 font-medium"
-            >
-              {{ 'portfolio.about' | translate }}
-            </h2>
-            <div class="max-w-prose">
-              <p
-                class="text-(--color-text-secondary) leading-relaxed whitespace-pre-line text-base"
-              >
-                {{ data.getEntityTranslation(exp, 'description') }}
-              </p>
-            </div>
-          </div>
-        }
-
-        <!-- Skills Used -->
-        @if (data.getSkillUsages('experience', exp.id).length > 0) {
-          <div class="mb-10">
-            <h2
-              class="text-xs uppercase tracking-[0.2em] text-(--color-text-muted) mb-4 font-medium"
-            >
-              {{ 'portfolio.skillsUsed' | translate }}
-            </h2>
-            <div class="flex flex-wrap gap-2">
-              @for (usage of data.getSkillUsages('experience', exp.id); track usage.id) {
-                <span
-                  class="px-3 py-1 text-sm rounded-full bg-(--color-bg-tertiary) text-(--color-text-secondary) border border-(--color-border-primary)"
-                >
-                  {{ data.getSkillName(usage) }}
-                  @if (usage.level) {
-                    <span class="text-(--color-text-muted) ml-1">&middot; {{ usage.level }}/5</span>
-                  }
-                </span>
-              }
-            </div>
-          </div>
-        }
-
-        <!-- Related Projects -->
+      <app-portfolio-content-sections
+        sourceType="experience"
+        [sourceId]="item.id"
+        [intro]="description().rest"
+        [extraItems]="extraItems()"
+      >
         @if (relatedProjects().length > 0) {
-          <div class="mb-10">
-            <h2
-              class="text-xs uppercase tracking-[0.2em] text-(--color-text-muted) mb-4 font-medium"
-            >
+          <section aria-labelledby="related-projects">
+            <h2 id="related-projects" tabindex="-1" class="detail-section-heading">
               {{ 'portfolio.relatedProjects' | translate }}
             </h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="flex flex-col gap-8">
               @for (project of relatedProjects(); track project.id) {
-                <a
-                  [routerLink]="['/projects', project.id]"
-                  class="group block bg-(--color-bg-secondary) rounded-xl overflow-hidden border border-(--color-card-border) hover:border-(--color-accent)/30 transition-all duration-300 shadow-sm hover:shadow-lg hover:-translate-y-0.5"
-                >
-                  @if (data.getFirstImageUrl('project', project.id)) {
-                    <div class="relative h-32 overflow-hidden">
-                      <img
-                        [src]="data.getFirstImageUrl('project', project.id)"
-                        [alt]="data.getEntityTranslation(project, 'title')"
-                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                    </div>
-                  }
-                  <div class="p-4">
-                    <h3
-                      class="text-sm font-medium text-(--color-text-primary) group-hover:text-(--color-accent) transition-colors mb-1"
-                    >
-                      {{ data.getEntityTranslation(project, 'title') }}
-                    </h3>
-                    @if (data.getEntityTranslation(project, 'description')) {
-                      <p class="text-xs text-(--color-text-muted) line-clamp-2">
-                        {{ data.getEntityTranslation(project, 'description') }}
-                      </p>
-                    }
-                    <span class="inline-flex items-center gap-1 text-xs text-(--color-accent) mt-2">
-                      {{ 'portfolio.viewProject' | translate }}
-                      <mat-icon class="text-[12px]">chevron_right</mat-icon>
-                    </span>
-                  </div>
-                </a>
+                <app-project-card [project]="project" variant="compact" [headingLevel]="3" />
               }
             </div>
-          </div>
+          </section>
         }
-
-        <!-- Content Sections -->
-        <div class="mb-10">
-          <app-portfolio-content-sections sourceType="experience" [sourceId]="exp.id" />
-        </div>
-
-        <!-- Career path at this company -->
-        @if (rolesAtCompany().length > 1) {
-          <div class="pt-8 border-t border-(--color-divider)">
-            <h2
-              class="text-xs uppercase tracking-[0.2em] text-(--color-text-muted) mb-4 font-medium"
-            >
-              {{ 'portfolio.careerAt' | translate }} {{ exp.company }}
+        @if (documents().length > 0) {
+          <section aria-labelledby="documents">
+            <h2 id="documents" tabindex="-1" class="detail-section-heading">
+              {{ 'portfolio.documents' | translate }}
             </h2>
-            <ol class="space-y-2">
-              @for (role of rolesAtCompany(); track role.id) {
-                @if (role.id === exp.id) {
-                  <li
-                    class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3 rounded-xl bg-(--color-accent)/5 border border-(--color-accent)/25"
-                    [attr.aria-current]="'true'"
-                  >
-                    <span class="text-sm font-medium text-(--color-text-primary)">
-                      {{ data.getEntityTranslation(role, 'role') }}
-                    </span>
-                    <span class="text-xs text-(--color-text-muted) uppercase tracking-wider">
-                      {{ data.formatDateRange(role.start_date, role.end_date) }}
-                    </span>
-                    <span class="text-xs text-(--color-accent) ml-auto">
-                      {{ 'portfolio.currentRole' | translate }}
-                    </span>
-                  </li>
-                } @else {
-                  <li>
-                    <a
-                      [routerLink]="['/experience', role.id]"
-                      class="group flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3 rounded-xl bg-(--color-bg-secondary) border border-(--color-card-border) hover:border-(--color-accent)/30 transition-colors"
-                    >
-                      <span
-                        class="text-sm font-medium text-(--color-text-primary) group-hover:text-(--color-accent) transition-colors"
-                      >
-                        {{ data.getEntityTranslation(role, 'role') }}
-                      </span>
-                      <span class="text-xs text-(--color-text-muted) uppercase tracking-wider">
-                        {{ data.formatDateRange(role.start_date, role.end_date) }}
-                      </span>
-                      <mat-icon
-                        class="text-[16px] text-(--color-text-muted) group-hover:text-(--color-accent) transition-colors ml-auto"
-                        >chevron_right</mat-icon
-                      >
-                    </a>
-                  </li>
-                }
-              }
-            </ol>
-          </div>
+            <app-document-list [documents]="documents()" />
+          </section>
         }
-      </article>
-    } @else if (!data.loading()) {
-      <div class="text-center py-20">
-        <p class="text-(--color-text-muted) italic">{{ 'common.noResults' | translate }}</p>
-      </div>
-    }
-  </div>
-</section>
+      </app-portfolio-content-sections>
+    </div>
+
+    <app-next-steps />
+  </app-portfolio-page>
+} @else if (data.loading() || !data.isComplete()) {
+  <app-portfolio-detail-skeleton />
+} @else {
+  <app-portfolio-not-found />
+}

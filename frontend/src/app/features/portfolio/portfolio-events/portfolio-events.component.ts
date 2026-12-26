@@ -1,19 +1,19 @@
-import { Component, ElementRef, inject, OnInit, signal, computed, viewChild } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Component, ElementRef, inject, OnInit, computed, viewChild } from '@angular/core';
 import { PortfolioDataService } from '../services/portfolio-data.service';
+import { whenDataReady } from '../services/when-data-ready.util';
 import { SeoService } from '@core/services/seo.service';
 import { TranslateService } from '@core/services/translate.service';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
-import {
-  PortfolioFilterComponent,
-  FilterOption,
-  FilterOptionGroup,
-} from '@shared/components/portfolio-filter/portfolio-filter.component';
-import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
-import { ProgressiveImageComponent } from '@shared/components/progressive-image/progressive-image.component';
+import { PortfolioPageComponent } from '../components/portfolio-page/portfolio-page.component';
+import { SectionHeadingComponent } from '@shared/components/section-heading/section-heading.component';
+import { EmptyStateComponent } from '../components/empty-state/empty-state.component';
+import { EntryCardComponent } from '../components/entry-card/entry-card.component';
+import { formatMonth, portfolioLink } from '../utils';
 import { PortfolioGridSkeletonComponent } from '@shared/components/portfolio-grid-skeleton/portfolio-grid-skeleton.component';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
+import { Event } from '@core/models';
+import { countPages } from '@shared/utils/count-pages.util';
+import { paginate } from '@shared/utils/paginate.util';
 import { scrollToElement } from '@shared/utils/scroll-to-element.util';
 import { urlPageState } from '@shared/utils/url-page-state';
 
@@ -21,13 +21,11 @@ import { urlPageState } from '@shared/utils/url-page-state';
   selector: 'app-portfolio-events',
   standalone: true,
   imports: [
-    CommonModule,
-    DatePipe,
-    RouterModule,
     TranslatePipe,
-    PortfolioFilterComponent,
-    ScrollRevealDirective,
-    ProgressiveImageComponent,
+    PortfolioPageComponent,
+    SectionHeadingComponent,
+    EmptyStateComponent,
+    EntryCardComponent,
     PortfolioGridSkeletonComponent,
     PaginationComponent,
   ],
@@ -38,66 +36,29 @@ export class PortfolioEventsComponent implements OnInit {
   private seoService = inject(SeoService);
   private translateService = inject(TranslateService);
 
-  searchText = signal('');
-  selectedSkill = signal('');
-
   private grid = viewChild<ElementRef<HTMLElement>>('grid');
   private pageState = urlPageState();
 
   readonly pageSize = 6;
+  readonly minLastPage = 2;
 
-  totalPages = computed(() => Math.max(1, Math.ceil(this.filteredEvents().length / this.pageSize)));
+  totalPages = computed(() =>
+    countPages(this.data.events().length, this.pageSize, this.minLastPage),
+  );
 
   /** The URL page, clamped so a hand-typed `?page=99` lands on the last page. */
   currentPage = computed(() => Math.min(this.pageState.page(), this.totalPages()));
 
-  skillFilterOptions = computed<FilterOption[]>(() => {
-    return this.data.getAllSkillNames().map((name) => ({ label: name, value: name }));
-  });
+  pagedEvents = computed(() =>
+    paginate(this.data.events(), this.currentPage(), this.pageSize, this.totalPages()),
+  );
 
-  skillFilterGroups = computed<FilterOptionGroup[]>(() => {
-    return this.data.getGroupedSkillNamesBySourceType('event').map((g) => ({
-      label: g.category,
-      options: g.names.map((n) => ({ label: n, value: n })),
-    }));
-  });
-
-  filteredEvents = computed(() => {
-    let events = this.data.events();
-    const search = this.searchText().toLowerCase();
-    const skill = this.selectedSkill();
-
-    if (search) {
-      events = events.filter((e) => {
-        const name = this.data.getEntityTranslation(e, 'name').toLowerCase();
-        const desc = this.data.getEntityTranslation(e, 'description').toLowerCase();
-        return name.includes(search) || desc.includes(search);
-      });
-    }
-
-    if (skill) {
-      events = events.filter((e) => {
-        const usages = this.data.getSkillUsages('event', e.id);
-        return usages.some((u) => this.data.getSkillName(u) === skill);
-      });
-    }
-
-    return events;
-  });
-
-  pagedEvents = computed(() => {
-    const start = (this.currentPage() - 1) * this.pageSize;
-    return this.filteredEvents().slice(start, start + this.pageSize);
-  });
-
-  onSearchChange(text: string): void {
-    this.searchText.set(text);
-    this.pageState.goToPage(1, true);
+  detailLink(event: Event): (string | number)[] {
+    return portfolioLink('events', event.id);
   }
 
-  onSkillFilterChange(skill: string): void {
-    this.selectedSkill.set(skill);
-    this.pageState.goToPage(1, true);
+  date(event: Event): string {
+    return formatMonth(event.assisted_at, this.data.currentLang());
   }
 
   onPageChange(page: number): void {
@@ -105,8 +66,15 @@ export class PortfolioEventsComponent implements OnInit {
     scrollToElement(this.grid()?.nativeElement);
   }
 
-  async ngOnInit(): Promise<void> {
-    await this.data.initialize();
+  constructor() {
+    whenDataReady(this.data, () => this.updateSeo());
+  }
+
+  ngOnInit(): Promise<void> {
+    return this.data.initialize();
+  }
+
+  private updateSeo(): void {
     const siteUrl = this.seoService.getSiteUrl();
     const locale = this.translateService.currentLang() === 'es' ? 'es_ES' : 'en_US';
     this.seoService.updateMeta({

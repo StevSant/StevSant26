@@ -1,0 +1,19 @@
+<app-progressive-image
+  class="ambient__backdrop"
+  [src]="src()"
+  alt=""
+  sizes="32px"
+  containerClass="size-full"
+  imgClass="object-cover"
+/>
+<div class="ambient__frame shared-project-image" [style.view-transition-name]="transitionName()">
+  <app-progressive-image
+    class="block size-full"
+    [src]="src()"
+    [alt]="alt()"
+    [sizes]="sizes()"
+    [priority]="priority()"
+    containerClass="size-full"
+    imgClass="object-cover object-left-top"
+  />
+</div>

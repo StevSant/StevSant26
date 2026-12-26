@@ -1,7 +1,7 @@
-import { Component, input, output, signal, computed } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { LineIconComponent } from '@shared/components/line-icon';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
-import { MatIcon } from '@angular/material/icon';
 
 export interface FilterOption {
   label: string;
@@ -13,76 +13,49 @@ export interface FilterOptionGroup {
   options: FilterOption[];
 }
 
+/** One compact row above a list: free text search and, when there are options, a select. */
 @Component({
   selector: 'app-portfolio-filter',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, MatIcon],
+  imports: [FormsModule, LineIconComponent, TranslatePipe],
   templateUrl: './portfolio-filter.component.html',
+  host: { class: 'block' },
 })
 export class PortfolioFilterComponent {
-  /** Placeholder text for the search input */
+  /** Translation key naming the search field, also shown as its placeholder */
   placeholder = input<string>('portfolio.filter.searchPlaceholder');
 
-  /** Filter chip options (optional, flat list) */
-  filterOptions = input<FilterOption[]>([]);
-
-  /** Filter chip options grouped by category (optional) */
+  /** Options to filter by, grouped. Without groups only the search is shown */
   filterGroups = input<FilterOptionGroup[]>([]);
 
-  /** Label for the filter chips group */
+  /** Translation key naming the select */
   filterLabel = input<string>('');
+
+  /** Translation key of the option that clears the select */
+  allLabel = input<string>('portfolio.filter.all');
 
   /** Emitted when the search text changes */
   searchChange = output<string>();
 
-  /** Emitted when a filter chip is selected/deselected */
+  /** Emitted when an option is chosen; empty when the select is cleared */
   filterChange = output<string>();
 
   searchText = signal('');
   selectedFilter = signal('');
-  selectedCategory = signal('');
-
-  /** Skills visible based on the selected category */
-  activeGroupOptions = computed<FilterOption[]>(() => {
-    const cat = this.selectedCategory();
-    if (!cat) return [];
-    const group = this.filterGroups().find(g => g.label === cat);
-    return group?.options ?? [];
-  });
 
   onSearchInput(value: string): void {
     this.searchText.set(value);
     this.searchChange.emit(value);
   }
 
-  onCategorySelect(category: string): void {
-    const current = this.selectedCategory();
-    if (current === category) {
-      // Toggle off category → also clear skill
-      this.selectedCategory.set('');
-      if (this.selectedFilter()) {
-        this.selectedFilter.set('');
-        this.filterChange.emit('');
-      }
-    } else {
-      this.selectedCategory.set(category);
-      // Clear skill when switching categories
-      if (this.selectedFilter()) {
-        this.selectedFilter.set('');
-        this.filterChange.emit('');
-      }
-    }
-  }
-
   onFilterSelect(value: string): void {
-    const current = this.selectedFilter();
-    const newValue = current === value ? '' : value;
-    this.selectedFilter.set(newValue);
-    this.filterChange.emit(newValue);
+    this.selectedFilter.set(value);
+    this.filterChange.emit(value);
   }
 
-  clearSearch(): void {
-    this.searchText.set('');
-    this.searchChange.emit('');
+  /** Clears both fields and tells the list, for "show all" buttons in empty states. */
+  reset(): void {
+    this.onSearchInput('');
+    this.onFilterSelect('');
   }
 }

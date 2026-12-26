@@ -157,3 +157,53 @@
   color: var(--color-error);
   background-color: var(--color-bg-tertiary);
 }
+
+/* Home page calls to action, same shape and height as the CV button in the navbar */
+.home-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.home-button--primary {
+  background-color: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+
+.home-button--primary:hover:not(:disabled) {
+  background-color: var(--color-accent-hover);
+}
+
+.home-button--secondary {
+  border-color: var(--color-border-secondary);
+  color: var(--color-text-primary);
+}
+
+.home-button--secondary:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+
+.home-button:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+/* Inline link that reads as a link without relying on colour */
+.home-link {
+  color: var(--color-text-primary);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent-muted);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+.home-link:hover {
+  text-decoration-color: currentColor;
+}

@@ -1,0 +1,38 @@
+@if (experience(); as current) {
+  <section class="home-section">
+    <div class="max-w-6xl mx-auto">
+      <app-section-heading icon="briefcase" [heading]="'portfolio.home.currentWork' | translate" />
+
+      <article
+        class="grid gap-6 lg:grid-cols-12 lg:gap-12"
+        appTrackInterest
+        [trackType]="'experience'"
+        [trackKey]="'' + current.id"
+        [trackLabel]="data.getEntityTranslation(current, 'role')"
+      >
+        <div class="lg:col-span-5">
+          <h3 class="title text-2xl sm:text-3xl text-(--color-text-primary)">
+            <a
+              [routerLink]="['experience', current.id]"
+              class="underline decoration-transparent decoration-2 underline-offset-4 hover:decoration-(--color-accent-muted) transition-colors"
+              >{{ data.getEntityTranslation(current, 'role') }}</a
+            >
+          </h3>
+          <p class="mt-4 text-xl text-(--color-text-primary)">{{ current.company }}</p>
+          <p class="mt-1 text-(--color-text-muted)">
+            {{ data.formatDateRange(current.start_date, current.end_date) }}
+          </p>
+        </div>
+
+        <div class="lg:col-span-7">
+          <p class="prose-cms text-lg sm:text-xl text-(--color-text-secondary)">
+            {{ data.getEntityTranslation(current, 'description') }}
+          </p>
+          <a routerLink="experience" class="home-link inline-block mt-6 py-2">
+            {{ 'portfolio.home.viewAllExperience' | translate }}
+          </a>
+        </div>
+      </article>
+    </div>
+  </section>
+}

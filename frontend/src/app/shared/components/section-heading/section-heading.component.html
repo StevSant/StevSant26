@@ -1,0 +1,16 @@
+@if (level() === 1) {
+  <h1 class="section-heading section-heading--page">{{ heading() }}</h1>
+  @if (icon(); as name) {
+    <app-line-icon class="page-band__icon" [name]="name" />
+  }
+} @else {
+  <h2 class="section-heading flex items-center gap-3 sm:gap-4">
+    @if (icon(); as name) {
+      <app-line-icon class="size-[0.8em]!" [name]="name" />
+    }
+    {{ heading() }}
+  </h2>
+}
+@if (subheading()) {
+  <p class="section-subheading">{{ subheading() }}</p>
+}

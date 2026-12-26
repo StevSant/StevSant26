@@ -1,0 +1,35 @@
+<ul>
+  @for (document of cv.documents(); track document.id) {
+    @let label = cv.label(document);
+    @let language = document.language?.name;
+    <li class="row">
+      <span class="row__text">
+        <span class="row__label">{{ label }}</span>
+        @if (language) {
+          <span class="row__language">{{ language }}</span>
+        }
+      </span>
+      <a
+        class="row__action"
+        [href]="document.url"
+        target="_blank"
+        rel="noopener noreferrer"
+        [attr.aria-label]="('portfolio.nav.viewCV' | translate) + ': ' + label + ', ' + language"
+        [title]="'portfolio.nav.viewCV' | translate"
+        (click)="selected.emit()"
+      >
+        <app-line-icon name="eye" />
+      </a>
+      <button
+        type="button"
+        class="row__action"
+        [disabled]="cv.downloading()"
+        [attr.aria-label]="('portfolio.downloadCV' | translate) + ': ' + label + ', ' + language"
+        [title]="'portfolio.downloadCV' | translate"
+        (click)="cv.download(document); selected.emit()"
+      >
+        <app-line-icon name="download" />
+      </button>
+    </li>
+  }
+</ul>

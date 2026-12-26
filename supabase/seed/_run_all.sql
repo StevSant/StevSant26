@@ -24,9 +24,10 @@
 \ir proyects/hackathon/projects.sql
 \ir proyects/centinela/projects.sql
 \ir proyects/mesaya/projects.sql
-\ir proyects/rosetta_script/projects.sql
-\ir proyects/rosetta_bot/projects.sql
 \ir proyects/hiresense/projects.sql
+\ir proyects/midas/projects.sql
+\ir proyects/pulso/projects.sql
+\ir proyects/cuadra/projects.sql
 
 -- ─── 5. Skill Usages (depend on projects + skill + language)─
 \ir experiences/skill_usages.sql
@@ -34,9 +35,10 @@
 \ir proyects/hackathon/skill_usages.sql
 \ir proyects/centinela/skill_usages.sql
 \ir proyects/mesaya/skill_usages.sql
-\ir proyects/rosetta_script/skill_usages.sql
-\ir proyects/rosetta_bot/skill_usages.sql
 \ir proyects/hiresense/skill_usages.sql
+\ir proyects/midas/skill_usages.sql
+\ir proyects/pulso/skill_usages.sql
+\ir proyects/cuadra/skill_usages.sql
 
 -- ─── 6. Content Sections (depend on projects + language) ────
 \ir experiences/content_sections.sql
@@ -44,6 +46,7 @@
 \ir proyects/hackathon/content_sections.sql
 \ir proyects/centinela/content_sections.sql
 \ir proyects/mesaya/content_sections.sql
-\ir proyects/rosetta_script/content_sections.sql
-\ir proyects/rosetta_bot/content_sections.sql
 \ir proyects/hiresense/content_sections.sql
+\ir proyects/midas/content_sections.sql
+\ir proyects/pulso/content_sections.sql
+\ir proyects/cuadra/content_sections.sql

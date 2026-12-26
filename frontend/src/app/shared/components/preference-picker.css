@@ -1,0 +1,78 @@
+/* Shared by the language and theme pickers. */
+.picker {
+  position: relative;
+}
+
+.picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0 0.625rem;
+  border-radius: 0.5rem;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.picker-trigger:hover,
+.picker-trigger[aria-expanded='true'] {
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-primary);
+}
+
+.picker-code {
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+}
+
+.picker-panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 50;
+  min-width: 12rem;
+  padding: 0.375rem;
+  border: 1px solid var(--color-border-primary);
+  border-radius: 0.75rem;
+  background: var(--color-bg-secondary);
+  box-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.4);
+}
+
+.picker-inline {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.picker-option {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: 0.5rem;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.picker-option:hover {
+  background: var(--color-bg-tertiary);
+}
+
+.picker-option[aria-pressed='true'] {
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+
+.picker-inline .picker-option[aria-pressed='true'] {
+  background: var(--color-bg-tertiary);
+}
+
+.picker-name {
+  flex: 1;
+}

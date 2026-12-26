@@ -1,44 +1,15 @@
-<section class="py-12 sm:py-16 lg:py-24 px-4 sm:px-6 lg:px-8">
-  <div class="max-w-6xl mx-auto">
-    <!-- Section title -->
-    <div class="flex flex-col items-center gap-3 mb-8 sm:mb-10 lg:mb-14">
-      <app-skeleton width="120px" height="0.75rem" />
-      <div class="w-12 h-px bg-(--color-accent) opacity-60"></div>
-    </div>
-
-    <!-- Filter bar placeholder -->
-    <div class="mb-8 space-y-4">
-      <div class="max-w-md mx-auto">
-        <app-skeleton width="100%" height="2.5rem" />
-      </div>
-      <div class="flex justify-center gap-2">
-        <app-skeleton width="80px" height="1.75rem" />
-        <app-skeleton width="100px" height="1.75rem" />
-        <app-skeleton width="90px" height="1.75rem" />
-      </div>
-    </div>
-
-    <!-- Card grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
-      @for (_ of [1, 2, 3, 4, 5, 6]; track $index) {
-        <div
-          class="bg-(--color-bg-secondary) rounded-xl border border-(--color-card-border) overflow-hidden"
-        >
-          <div class="h-36 sm:h-44">
-            <app-skeleton variant="image" width="100%" height="100%" />
-          </div>
-          <div class="p-5 flex flex-col gap-3">
-            <app-skeleton width="75%" height="1.25rem" />
-            <app-skeleton width="100%" height="0.75rem" />
-            <app-skeleton width="50%" height="0.75rem" />
-            <div class="flex gap-2 mt-2">
-              <app-skeleton width="60px" height="1.5rem" />
-              <app-skeleton width="70px" height="1.5rem" />
-              <app-skeleton width="50px" height="1.5rem" />
-            </div>
-          </div>
+<div class="px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16" aria-hidden="true">
+  <div class="mx-auto max-w-6xl">
+    <div class="mb-10"><app-skeleton width="12rem" height="2.75rem" /></div>
+    <div class="grid gap-x-10 gap-y-12 md:grid-cols-2">
+      @for (_ of [1, 2, 3, 4]; track $index) {
+        <div class="flex flex-col gap-4">
+          <div class="aspect-[16/9]"><app-skeleton variant="image" height="100%" /></div>
+          <app-skeleton width="60%" height="1.5rem" />
+          <app-skeleton width="95%" height="1rem" />
+          <app-skeleton width="75%" height="1rem" />
         </div>
       }
     </div>
   </div>
-</section>
+</div>

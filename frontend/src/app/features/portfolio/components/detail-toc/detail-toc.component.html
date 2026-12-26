@@ -1,0 +1,27 @@
+<nav
+  [attr.aria-label]="'portfolio.onThisPage' | translate"
+  class="border-b border-(--color-border-primary) bg-(--color-bg-primary) lg:border-0"
+>
+  <p class="mb-3 hidden text-sm font-semibold text-(--color-text-primary) lg:block">
+    {{ 'portfolio.onThisPage' | translate }}
+  </p>
+  <ul #list class="flex gap-x-5 overflow-x-auto lg:flex-col lg:overflow-visible">
+    @for (item of items(); track item.id) {
+      <li class="shrink-0">
+        <a
+          [attr.data-section]="item.id"
+          [href]="hrefFor(item.id)"
+          (click)="goTo($event, item.id)"
+          [attr.aria-current]="activeId() === item.id ? 'location' : null"
+          class="block border-b-2 py-3 text-sm whitespace-nowrap hover:text-(--color-text-primary) lg:border-b-0 lg:border-l-2 lg:py-1.5 lg:pl-3.5 lg:whitespace-normal"
+          [class]="
+            activeId() === item.id
+              ? 'border-(--color-accent) text-(--color-text-primary)'
+              : 'border-transparent text-(--color-text-muted) lg:border-(--color-border-primary)'
+          "
+          >{{ item.label }}</a
+        >
+      </li>
+    }
+  </ul>
+</nav>

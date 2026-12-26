@@ -1,231 +1,64 @@
-<section class="py-12 sm:py-16 lg:py-24 px-4 sm:px-6 lg:px-8">
-  <div class="max-w-4xl mx-auto">
-    <!-- Back link -->
-    @if (parentProject(); as parent) {
-      <a
-        [routerLink]="['../', parent.id]"
-        class="inline-flex items-center gap-2 text-sm text-(--color-text-muted) hover:text-(--color-accent) transition-colors mb-2"
-      >
-        <mat-icon class="text-[16px]">chevron_left</mat-icon>
-        {{ data.getEntityTranslation(parent, 'title') }}
-      </a>
-    }
-    <a
-      routerLink="../"
-      class="inline-flex items-center gap-2 text-sm text-(--color-text-muted) hover:text-(--color-accent) transition-colors mb-6 sm:mb-8"
+@if (project(); as item) {
+  <app-portfolio-page>
+    <app-detail-header
+      [backLink]="backLink()"
+      [backLabel]="backLabel()"
+      [heading]="title()"
+      [outcome]="outcome()"
+      [lede]="description().lede"
+      [facts]="facts()"
+      [usages]="usages()"
     >
-      <mat-icon class="text-[16px]">chevron_left</mat-icon>
-      {{ 'portfolio.backToList' | translate }}
-    </a>
+      <app-project-links
+        class="mt-2"
+        [project]="item"
+        [projectTitle]="title()"
+        appearance="button"
+      />
+    </app-detail-header>
 
-    @if (project(); as p) {
-      <article>
-        <!-- Header -->
-        <div class="mb-6 sm:mb-8">
-          <div class="flex items-start gap-3 mb-2">
-            <h1
-              class="text-2xl sm:text-3xl font-semibold text-(--color-text-primary) tracking-tight"
-            >
-              {{ data.getEntityTranslation(p, 'title') }}
-            </h1>
-            @if (p.is_pinned) {
-              <span class="text-(--color-pin) mt-1">
-                <mat-icon class="text-[20px]" style="font-variation-settings: 'FILL' 1"
-                  >star</mat-icon
-                >
-              </span>
-            }
-          </div>
-          @if (p.created_at) {
-            <p class="text-xs text-(--color-text-muted) uppercase tracking-wider mb-4">
-              {{ p.created_at | date: 'longDate' }}
-            </p>
-          }
-          <div class="flex flex-wrap gap-3">
-            @if (p.url) {
-              <a [href]="p.url" target="_blank" rel="noopener noreferrer" class="btn-view-project">
-                <mat-icon class="text-[20px]">open_in_new</mat-icon>
-                {{ 'portfolio.viewProject' | translate }}
-              </a>
-            }
-            @if (p.demo_url) {
-              <a
-                [href]="p.demo_url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-view-project"
-              >
-                <mat-icon class="text-[20px]">play_circle</mat-icon>
-                {{ 'portfolio.viewDemo' | translate }}
-              </a>
-            }
-          </div>
-        </div>
-
-        <!-- Image Gallery -->
+    <div class="mt-10 flex flex-col gap-12 sm:mt-12 sm:gap-16">
+      @if (images().length > 0) {
         <app-image-gallery
           [images]="images()"
-          [fallbackAlt]="data.getEntityTranslation(p, 'title')"
+          fit="cover"
+          [fallbackAlt]="'portfolio.a11y.screenshotOf' | translate: { title: title() }"
+          [transitionName]="'project-image-' + item.id"
         />
+      }
 
-        <!-- Description -->
-        @if (data.getEntityTranslation(p, 'description')) {
-          <div class="mb-10">
-            <h2
-              class="text-xs uppercase tracking-[0.2em] text-(--color-text-muted) mb-4 font-medium"
-            >
-              {{ 'portfolio.about' | translate }}
-            </h2>
-            <div class="max-w-prose">
-              <p
-                class="text-(--color-text-secondary) leading-relaxed whitespace-pre-line text-base"
-              >
-                {{ data.getEntityTranslation(p, 'description') }}
-              </p>
-            </div>
-          </div>
-        }
-
-        <!-- Skills Used -->
-        @if (data.getSkillUsages('project', p.id).length > 0) {
-          <div class="mb-10">
-            <h2
-              class="text-xs uppercase tracking-[0.2em] text-(--color-text-muted) mb-4 font-medium"
-            >
-              {{ 'portfolio.skillsUsed' | translate }}
-            </h2>
-            <div class="flex flex-wrap gap-2">
-              @for (usage of data.getSkillUsages('project', p.id); track usage.id) {
-                <span
-                  class="px-3 py-1 text-sm rounded-full bg-(--color-bg-tertiary) text-(--color-text-secondary) border border-(--color-border-primary)"
-                >
-                  {{ data.getSkillName(usage) }}
-                  @if (usage.level) {
-                    <span class="text-(--color-text-muted) ml-1">&middot; {{ usage.level }}/5</span>
-                  }
-                </span>
-              }
-            </div>
-          </div>
-        }
-
-        <!-- Content Sections -->
-        <div class="mb-10">
-          <app-portfolio-content-sections sourceType="project" [sourceId]="p.id" />
-        </div>
-
-        <!-- Sub-projects -->
+      <app-portfolio-content-sections
+        sourceType="project"
+        [sourceId]="item.id"
+        [intro]="description().rest"
+        [extraItems]="extraItems()"
+      >
         @if (subProjects().length > 0) {
-          <div class="mb-10">
-            <h2
-              class="text-xs uppercase tracking-[0.2em] text-(--color-text-muted) mb-6 font-medium"
-            >
-              {{ 'portfolio.subProjectsTitle' | translate }}
+          <section aria-labelledby="project-parts">
+            <h2 id="project-parts" tabindex="-1" class="detail-section-heading">
+              {{ 'portfolio.projectParts' | translate }}
             </h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              @for (sub of subProjects(); track sub.id) {
-                <a
-                  [routerLink]="['../', sub.id]"
-                  class="group/sub block bg-(--color-bg-tertiary) rounded-xl border border-(--color-border-primary) hover:border-(--color-accent)/30 transition-all duration-200 hover:shadow-lg overflow-hidden"
-                >
-                  <!-- Sub-project image -->
-                  @if (data.getFirstImageUrl('project', sub.id)) {
-                    <div class="h-40 sm:h-44 overflow-hidden">
-                      <img
-                        [src]="data.getFirstImageUrl('project', sub.id)"
-                        [alt]="data.getEntityTranslation(sub, 'title')"
-                        class="w-full h-full object-cover group-hover/sub:scale-105 transition-transform duration-300"
-                      />
-                    </div>
-                  }
-                  <div class="p-5">
-                    <div class="flex items-center gap-2 mb-2">
-                      <mat-icon class="text-[20px] text-(--color-text-muted) shrink-0"
-                        >grid_view</mat-icon
-                      >
-                      <h3
-                        class="text-base font-semibold text-(--color-text-primary) group-hover/sub:text-(--color-accent) transition-colors truncate"
-                      >
-                        {{ data.getEntityTranslation(sub, 'title') }}
-                      </h3>
-                    </div>
-                    @if (data.getEntityTranslation(sub, 'description')) {
-                      <p class="text-sm text-(--color-text-muted) line-clamp-3 leading-relaxed">
-                        {{ data.getEntityTranslation(sub, 'description') }}
-                      </p>
-                    }
-                    <!-- Sub-project skills (compact) -->
-                    @if (data.getSkillUsages('project', sub.id).length > 0) {
-                      <div class="flex flex-wrap gap-1.5 mt-3">
-                        @for (
-                          usage of data.getSkillUsages('project', sub.id).slice(0, 5);
-                          track usage.id
-                        ) {
-                          <span
-                            class="px-2 py-0.5 text-xs rounded-full bg-(--color-bg-secondary) text-(--color-text-muted) border border-(--color-border-primary) inline-flex items-center gap-1"
-                          >
-                            @if (data.getSkillIconUrl(usage)) {
-                              <img
-                                [src]="data.getSkillIconUrl(usage)"
-                                class="w-3.5 h-3.5 object-contain"
-                              />
-                            }
-                            {{ data.getSkillName(usage) }}
-                          </span>
-                        }
-                        @if (data.getSkillUsages('project', sub.id).length > 5) {
-                          <span
-                            class="px-2 py-0.5 text-xs rounded-full bg-(--color-bg-secondary) text-(--color-text-muted)"
-                          >
-                            +{{ data.getSkillUsages('project', sub.id).length - 5 }}
-                          </span>
-                        }
-                      </div>
-                    }
-                    <!-- Footer links -->
-                    <div
-                      class="flex items-center gap-3 mt-4 pt-3 border-t border-(--color-border-primary)"
-                    >
-                      @if (sub.url) {
-                        <a
-                          [href]="sub.url"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="btn-view-project"
-                        >
-                          <mat-icon class="text-[20px]">open_in_new</mat-icon>
-                          {{ 'portfolio.viewProject' | translate }}
-                        </a>
-                      }
-                      @if (sub.demo_url) {
-                        <a
-                          [href]="sub.demo_url"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="btn-view-project"
-                        >
-                          <mat-icon class="text-[20px]">play_circle</mat-icon>
-                          {{ 'portfolio.viewDemo' | translate }}
-                        </a>
-                      }
-                      <span
-                        class="text-xs uppercase tracking-widest text-(--color-text-muted) group-hover/sub:text-(--color-accent) flex items-center gap-1 ml-auto transition-colors"
-                      >
-                        {{ 'portfolio.viewDetails' | translate }}
-                        <mat-icon class="text-[12px]">chevron_right</mat-icon>
-                      </span>
-                    </div>
-                  </div>
-                </a>
+            <div class="flex flex-col gap-8">
+              @for (part of subProjects(); track part.id) {
+                <app-project-card [project]="part" variant="compact" [headingLevel]="3" />
               }
             </div>
-          </div>
+          </section>
         }
-      </article>
-    } @else if (!data.loading()) {
-      <div class="text-center py-20">
-        <p class="text-(--color-text-muted) italic">{{ 'common.noResults' | translate }}</p>
-      </div>
-    }
-  </div>
-</section>
+      </app-portfolio-content-sections>
+    </div>
+
+    <app-next-steps>
+      @if (nextProject(); as next) {
+        <section>
+          <h2 class="section-heading mb-6">{{ 'portfolio.nextProject' | translate }}</h2>
+          <app-project-card [project]="next" variant="compact" [headingLevel]="3" />
+        </section>
+      }
+    </app-next-steps>
+  </app-portfolio-page>
+} @else if (data.loading() || !data.isComplete()) {
+  <app-portfolio-detail-skeleton />
+} @else {
+  <app-portfolio-not-found />
+}

@@ -1,0 +1,68 @@
+@if (workSkills().length > 0 || projectSkills().length > 0) {
+  <section class="home-section band">
+    <div class="max-w-6xl mx-auto">
+      <app-section-heading icon="skills" [heading]="'portfolio.sections.skills' | translate" />
+
+      <div class="grid gap-12 lg:grid-cols-12" appScrollReveal>
+        @if (workSkills().length > 0) {
+          <div class="lg:col-span-7">
+            <h3 class="mb-4 font-semibold text-(--color-text-primary)">
+              {{ 'portfolio.home.usedAt' | translate: { company: company() } }}
+            </h3>
+            <ul class="flex flex-wrap gap-x-6 gap-y-4 text-lg sm:text-xl">
+              @for (skill of workSkills(); track skill.id) {
+                <li
+                  class="inline-flex items-center gap-2.5 font-medium"
+                  appTrackInterest
+                  [trackType]="'skill'"
+                  [trackKey]="'' + skill.id"
+                  [trackLabel]="skill.name"
+                >
+                  <app-skill-icon class="size-6" [name]="skill.name" />
+                  {{ skill.name }}
+                </li>
+              }
+            </ul>
+          </div>
+        }
+        @if (projectSkills().length > 0) {
+          <div class="lg:col-span-5">
+            <h3 class="mb-3 font-semibold text-(--color-text-primary)">
+              {{ 'portfolio.home.mostUsedInProjects' | translate }}
+            </h3>
+            <ul class="grid gap-3.5">
+              @for (skill of projectSkills(); track skill.id) {
+                <li
+                  class="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 font-medium"
+                  appTrackInterest
+                  [trackType]="'skill'"
+                  [trackKey]="'' + skill.id"
+                  [trackLabel]="skill.name"
+                >
+                  {{ skill.name }}
+                  <span class="text-sm text-(--color-text-muted)">{{
+                    'portfolio.home.projectCount' | translate: { count: skill.count }
+                  }}</span>
+                  <!-- Filled part: share of all projects -->
+                  <span
+                    class="col-span-2 h-2 overflow-hidden rounded-sm bg-(--color-divider)"
+                    aria-hidden="true"
+                  >
+                    <span
+                      class="block h-full bg-(--color-accent)"
+                      [style.width.%]="(skill.count / projectCount()) * 100"
+                    ></span>
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+
+      <a routerLink="skills" class="home-link inline-block mt-10 py-2">
+        {{ 'portfolio.home.viewAllSkills' | translate }}
+      </a>
+    </div>
+  </section>
+}

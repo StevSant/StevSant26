@@ -1,0 +1,22 @@
+/* Oversized, so the blur has no pale edge. */
+.ambient__backdrop {
+  position: absolute;
+  inset: -20%;
+  filter: blur(36px) grayscale(1) brightness(0.8);
+}
+
+/* The screenshot runs off the bottom edge, like a window left open. */
+.ambient__frame {
+  position: absolute;
+  inset: 9% 7% -6%;
+  overflow: hidden;
+  border-radius: 0.5rem 0.5rem 0 0;
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.45);
+  transition: transform 0.4s var(--ease-out-quint);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :host-context(.group:hover) .ambient__frame {
+    transform: translateY(-3%);
+  }
+}

@@ -1,90 +1,43 @@
-<div class="mb-8 space-y-4">
-  <!-- Search bar -->
-  <div class="relative max-w-md mx-auto">
-    <mat-icon class="absolute left-3 top-1/2 -translate-y-1/2 text-[16px] text-(--color-text-muted)" >search</mat-icon
-    >
+@let field =
+  'h-11 w-full rounded-(--radius-md) border border-(--color-border-secondary) bg-(--color-bg-secondary) text-base text-(--color-text-primary) sm:text-sm';
+
+<search class="flex flex-col gap-3 sm:flex-row">
+  <div class="relative sm:w-72">
+    <app-line-icon
+      name="search"
+      class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-(--color-text-muted)"
+    />
     <input
-      type="text"
+      type="search"
       [ngModel]="searchText()"
       (ngModelChange)="onSearchInput($event)"
       [placeholder]="placeholder() | translate"
-      class="w-full pl-10 pr-8 py-2.5 text-sm bg-(--color-bg-secondary) border border-(--color-border-primary) rounded-lg text-(--color-text-primary) placeholder:text-(--color-text-muted) focus:outline-none focus:border-(--color-accent)/50 transition-colors"
+      [attr.aria-label]="placeholder() | translate"
+      [class]="field + ' pr-3 pl-10 placeholder:text-(--color-text-muted)'"
     />
-    @if (searchText()) {
-      <button
-        type="button"
-        (click)="clearSearch()"
-        class="absolute right-2.5 top-1/2 -translate-y-1/2 text-(--color-text-muted) hover:text-(--color-text-primary) transition-colors"
-      >
-        <mat-icon class="text-[16px]">close</mat-icon>
-      </button>
-    }
   </div>
 
-  <!-- Two-step grouped filter: category → skill -->
   @if (filterGroups().length > 0) {
-    <div class="space-y-3">
-      <!-- Step 1: Category chips -->
-      <div class="flex flex-wrap justify-center gap-2">
+    <div class="relative sm:w-60">
+      <select
+        [ngModel]="selectedFilter()"
+        (ngModelChange)="onFilterSelect($event)"
+        [attr.aria-label]="filterLabel() | translate"
+        [class]="field + ' cursor-pointer appearance-none truncate pr-10 pl-3'"
+      >
+        <option value="">{{ allLabel() | translate }}</option>
         @for (group of filterGroups(); track group.label) {
-          <button
-            type="button"
-            (click)="onCategorySelect(group.label)"
-            class="px-3.5 py-1.5 text-xs font-medium rounded-full border transition-all duration-200"
-            [class]="
-              selectedCategory() === group.label
-                ? 'bg-(--color-accent) text-white border-(--color-accent) shadow-md'
-                : 'bg-(--color-bg-secondary) text-(--color-text-secondary) border-(--color-border-primary) hover:border-(--color-accent)/40'
-            "
-          >
-            {{ group.label }}
-            <span class="ml-1 opacity-60">({{ group.options.length }})</span>
-          </button>
+          <optgroup [label]="group.label">
+            @for (option of group.options; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </optgroup>
         }
-      </div>
-
-      <!-- Step 2: Skills within selected category -->
-      @if (activeGroupOptions().length > 0) {
-        <div class="flex flex-wrap justify-center gap-2 pt-1">
-          @for (option of activeGroupOptions(); track option.value) {
-            <button
-              type="button"
-              (click)="onFilterSelect(option.value)"
-              class="px-3 py-1 text-xs rounded-full border transition-all duration-200"
-              [class]="
-                selectedFilter() === option.value
-                  ? 'bg-(--color-accent) text-white border-(--color-accent)'
-                  : 'bg-(--color-bg-secondary) text-(--color-text-secondary) border-(--color-border-primary) hover:border-(--color-accent)/40'
-              "
-            >
-              {{ option.label }}
-            </button>
-          }
-        </div>
-      }
-    </div>
-  } @else if (filterOptions().length > 0) {
-    <!-- Flat filter chips (fallback) -->
-    <div class="flex flex-wrap justify-center gap-2">
-      @if (filterLabel()) {
-        <span class="text-xs text-(--color-text-muted) uppercase tracking-wider self-center mr-1">
-          {{ filterLabel() | translate }}:
-        </span>
-      }
-      @for (option of filterOptions(); track option.value) {
-        <button
-          type="button"
-          (click)="onFilterSelect(option.value)"
-          class="px-3 py-1 text-xs rounded-full border transition-all duration-200"
-          [class]="
-            selectedFilter() === option.value
-              ? 'bg-(--color-accent) text-white border-(--color-accent)'
-              : 'bg-(--color-bg-secondary) text-(--color-text-secondary) border-(--color-border-primary) hover:border-(--color-accent)/40'
-          "
-        >
-          {{ option.label }}
-        </button>
-      }
+      </select>
+      <app-line-icon
+        name="chevron"
+        class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-(--color-text-muted)"
+      />
     </div>
   }
-</div>
+</search>

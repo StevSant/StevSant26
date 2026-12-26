@@ -1,0 +1,75 @@
+.detail-section-heading {
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--color-text-primary);
+  /* Clears the fixed navbar, plus the row of section links on narrow screens. */
+  scroll-margin-top: 8.5rem;
+}
+
+.detail-section-heading:focus {
+  outline: none;
+}
+
+.section-body {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+}
+
+.section-body > * + * {
+  margin-top: 1.25em;
+}
+
+.section-body p,
+.section-body .md-list {
+  max-width: 65ch;
+  text-wrap: pretty;
+}
+
+/* Lists of "Label: explanation". The label gets its own column so the labels alone can be read. */
+.section-body .md-labelled {
+  border-top: 1px solid var(--color-border-primary);
+}
+
+.section-body .md-labelled > li {
+  padding: 0.875rem 0;
+  border-bottom: 1px solid var(--color-border-primary);
+}
+
+.section-body .md-labelled > li > div {
+  max-width: 65ch;
+}
+
+.section-body ol.md-labelled {
+  counter-reset: step;
+}
+
+.section-body ol.md-labelled > li {
+  counter-increment: step;
+}
+
+.section-body ol.md-labelled > li > strong::before {
+  content: counter(step);
+  display: inline-block;
+  min-width: 1.75rem;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 40rem) {
+  .section-body .md-labelled > li {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    column-gap: 2rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .detail-section-heading {
+    scroll-margin-top: 6.5rem;
+  }
+}

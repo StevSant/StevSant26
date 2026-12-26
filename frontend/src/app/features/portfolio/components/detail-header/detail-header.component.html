@@ -1,0 +1,71 @@
+<a
+  [routerLink]="backLink()"
+  class="mb-6 inline-flex items-center gap-1.5 py-1 text-sm text-(--color-text-muted) hover:text-(--color-text-primary) sm:mb-8"
+>
+  <app-line-icon name="chevron" class="rotate-90" />
+  {{ backLabel() }}
+</a>
+
+<header class="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
+  <div class="flex flex-col items-start gap-4">
+    @if (outcome()) {
+      <p class="rounded-md bg-(--color-accent) px-3 py-1.5 font-semibold text-(--btn-primary-text)">
+        {{ outcome() }}
+      </p>
+    }
+    <div class="flex items-center gap-4">
+      @if (logoUrl()) {
+        <img
+          [src]="logoUrl()"
+          alt=""
+          width="56"
+          height="56"
+          class="size-14 shrink-0 rounded-(--radius-md) border border-(--color-border-primary) object-cover"
+        />
+      }
+      <div>
+        <h1 class="section-heading section-heading--page">{{ heading() }}</h1>
+        @if (subheading()) {
+          <p class="mt-1 text-lg text-(--color-text-secondary)">{{ subheading() }}</p>
+        }
+      </div>
+    </div>
+    @if (lede()) {
+      <p class="max-w-[60ch] text-lg leading-relaxed text-pretty text-(--color-text-secondary)">
+        {{ lede() }}
+      </p>
+    }
+    <ng-content />
+  </div>
+
+  @if (facts().length > 0 || usages().length > 0) {
+    <dl
+      class="grid grid-cols-2 content-start gap-4 lg:grid-cols-1 border-(--color-border-primary) lg:border-l lg:pl-8"
+    >
+      @for (fact of facts(); track fact.labelKey) {
+        <div>
+          <dt class="text-sm text-(--color-text-muted)">{{ fact.labelKey | translate }}</dt>
+          <dd class="font-medium text-(--color-text-primary)">
+            @if (fact.link) {
+              <a
+                [routerLink]="fact.link"
+                class="underline decoration-(--color-border-secondary) underline-offset-4 hover:decoration-current"
+                >{{ fact.value }}</a
+              >
+            } @else {
+              {{ fact.value }}
+            }
+          </dd>
+        </div>
+      }
+      @if (usages().length > 0) {
+        <div class="col-span-full">
+          <dt class="mb-1.5 text-sm text-(--color-text-muted)">
+            {{ 'portfolio.facts.stack' | translate }}
+          </dt>
+          <dd><app-skill-tags [usages]="usages()" /></dd>
+        </div>
+      }
+    </dl>
+  }
+</header>

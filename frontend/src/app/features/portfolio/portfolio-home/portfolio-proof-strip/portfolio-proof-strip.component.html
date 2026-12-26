@@ -1,0 +1,23 @@
+@if (facts().length > 0) {
+  <section
+    class="px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16"
+    [attr.aria-label]="'portfolio.a11y.highlights' | translate"
+  >
+    <ul class="max-w-6xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-8 lg:gap-x-10">
+      @for (fact of facts(); track $index) {
+        <li>
+          <a [routerLink]="fact.link" class="group block">
+            <app-line-icon class="mb-3 size-9!" [name]="fact.icon" />
+            <span
+              class="block title text-2xl sm:text-3xl text-(--color-text-primary) underline decoration-transparent underline-offset-4 decoration-2 group-hover:decoration-(--color-accent-muted) transition-colors"
+              >{{ fact.value }}</span
+            >
+            <span class="block mt-1 text-sm sm:text-base leading-snug text-(--color-text-muted)">{{
+              fact.detail
+            }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+}

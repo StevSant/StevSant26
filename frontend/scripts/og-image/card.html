@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- 1200x630 link-preview card in the default theme (dark-elegant, src/styles/base.css). Render with: node scripts/og-image/render.js <output.png> -->
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: 'Instrument Sans';
+        font-weight: 400 700;
+        src: url('../../public/fonts/instrument-sans-latin.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'JetBrains Mono';
+        font-weight: 400 700;
+        src: url('../../public/fonts/jetbrains-mono-latin.woff2') format('woff2');
+      }
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        box-sizing: border-box;
+        padding: 72px 80px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: #0a0a0a;
+        color: #ffffff;
+        font-family: 'Instrument Sans';
+      }
+      .mono {
+        font-family: 'JetBrains Mono';
+        font-size: 30px;
+        color: #999999;
+      }
+      .accent {
+        color: #ffffff;
+      }
+      h1 {
+        margin: 0;
+        font-size: 92px;
+        line-height: 1.04;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+      }
+      .role {
+        margin: 28px 0 0;
+        font-size: 44px;
+        font-weight: 500;
+        color: #e0e0e0;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mono"><span class="accent">StevSant</span>@dev:~$</div>
+    <div>
+      <h1>Bryan Steven<br />Menoscal Santana</h1>
+      <p class="role">AI Backend Engineer</p>
+    </div>
+    <div class="mono footer"><span>Manta, Ecuador</span><span>stevsant.vercel.app</span></div>
+  </body>
+</html>

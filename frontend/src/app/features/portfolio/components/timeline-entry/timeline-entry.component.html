@@ -1,0 +1,38 @@
+<article class="grid gap-x-10 gap-y-3 md:grid-cols-[13rem_1fr]">
+  <div
+    class="flex flex-wrap items-baseline gap-x-3 font-mono text-[0.8125rem] text-(--color-text-muted) md:flex-col md:gap-y-1 md:pt-1"
+  >
+    <p [class.text-(--color-text-primary)]="isCurrent()">{{ dateRange() }}</p>
+    @if (duration()) {
+      <p>{{ duration() }}</p>
+    }
+  </div>
+
+  <div class="flex min-w-0 flex-col gap-3">
+    <div>
+      <h3 class="flex flex-wrap items-center gap-x-3 gap-y-1 title text-2xl">
+        @if (link(); as target) {
+          <a
+            [routerLink]="target"
+            class="text-(--color-text-primary) decoration-(--color-text-muted) decoration-1 underline-offset-4 hover:underline"
+            >{{ heading() }}</a
+          >
+        } @else {
+          <span class="text-(--color-text-primary)">{{ heading() }}</span>
+        }
+        @if (isCurrent()) {
+          <span
+            class="inline-flex items-center gap-1.5 text-sm font-medium tracking-normal text-(--color-text-secondary)"
+          >
+            <span class="size-2 rounded-full bg-(--color-success)" aria-hidden="true"></span>
+            {{ 'portfolio.current' | translate }}
+          </span>
+        }
+      </h3>
+      @if (subheading()) {
+        <p class="mt-0.5 text-(--color-text-secondary)">{{ subheading() }}</p>
+      }
+    </div>
+    <ng-content />
+  </div>
+</article>

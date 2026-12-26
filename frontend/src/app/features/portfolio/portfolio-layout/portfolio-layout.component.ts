@@ -3,7 +3,7 @@ import {
   OnInit,
   OnDestroy,
   HostListener,
-  signal,
+  ViewEncapsulation,
   computed,
   inject,
   PLATFORM_ID,
@@ -13,18 +13,23 @@ import { RouterModule, Router, NavigationEnd, ActivatedRoute } from '@angular/ro
 import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { ThemeService } from '@core/services/theme.service';
-import { SeoService } from '@core/services/seo.service';
-import { TranslateService } from '@core/services/translate.service';
 import { AnalyticsTrackingService } from '@core/services/analytics-tracking.service';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { LanguageSelectorComponent } from '@shared/components/language-selector/language-selector.component';
+import { LineIconComponent } from '@shared/components/line-icon';
 import { ThemeToggleComponent } from '@shared/components/theme-toggle/theme-toggle.component';
+import { APP_NAME } from '@shared/config/app_name';
+import { DisclosureDirective } from '@shared/directives/disclosure.directive';
+import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
+import { CvService } from '../services/cv.service';
 import { PortfolioDataService } from '../services/portfolio-data.service';
+import { PortfolioCvMenuComponent } from './portfolio-cv-menu/portfolio-cv-menu.component';
+import { PortfolioPaletteHostComponent } from './portfolio-palette/portfolio-palette-host.component';
+import { PortfolioPaletteTriggerComponent } from './portfolio-palette/portfolio-palette-trigger.component';
 import { PortfolioNavbarComponent } from './portfolio-navbar/portfolio-navbar.component';
 import { PortfolioMobileMenuComponent } from './portfolio-mobile-menu/portfolio-mobile-menu.component';
 import { PortfolioFooterComponent } from './portfolio-footer/portfolio-footer.component';
 import { ScrollProgressComponent } from '@shared/components/scroll-progress/scroll-progress.component';
-import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { WebVitalsService } from '@core/services/web-vitals.service';
 
 @Component({
@@ -40,28 +45,33 @@ import { WebVitalsService } from '@core/services/web-vitals.service';
     PortfolioMobileMenuComponent,
     PortfolioFooterComponent,
     ScrollProgressComponent,
-    SkeletonComponent,
+    DisclosureDirective,
+    LineIconComponent,
+    PortfolioCvMenuComponent,
+    PortfolioPaletteHostComponent,
+    PortfolioPaletteTriggerComponent,
+    TrackInterestDirective,
   ],
   templateUrl: './portfolio-layout.component.html',
+  styleUrl: './portfolio-layout.component.css',
+  encapsulation: ViewEncapsulation.None,
 })
 export class PortfolioLayoutComponent implements OnInit, OnDestroy {
   protected data = inject(PortfolioDataService);
+  protected cv = inject(CvService);
   private webVitals = inject(WebVitalsService);
   // Theme service injected to ensure initialization
   protected themeService = inject(ThemeService);
-  private seoService = inject(SeoService);
-  private translate = inject(TranslateService);
   private analytics = inject(AnalyticsTrackingService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private platformId = inject(PLATFORM_ID);
   private routerSub?: Subscription;
 
-  mobileMenuOpen = signal(false);
-  moreMenuOpen = signal(false);
-  cvMenuOpen = signal(false);
-
   currentYear = new Date().getFullYear();
+
+  /** Known before the profile loads, so the brand does not change width when it does. */
+  protected brandName = computed(() => this.data.profile()?.nickname || APP_NAME);
 
   protected footerDisplayName = computed(() => {
     const profile = this.data.profile();
@@ -93,68 +103,12 @@ export class PortfolioLayoutComponent implements OnInit, OnDestroy {
           this.analytics.trackPageView(event.urlAfterRedirects, document?.title);
         });
     }
-
-    // Update lang attribute based on current language
-    this.seoService.updateLang(this.translate.currentLang());
-
-    const profile = this.data.profile();
-    if (profile) {
-      const fullName = `${profile.first_name || ''} ${profile.last_name || ''}`.trim();
-      const siteUrl = this.seoService.getSiteUrl();
-      const locale = this.translate.currentLang() === 'es' ? 'es_ES' : 'en_US';
-
-      this.seoService.updateMeta({
-        title: fullName || undefined,
-        description: `Portfolio of ${fullName}. Projects, skills, and professional experience.`,
-        image: this.data.avatarUrl() || undefined,
-        url: siteUrl,
-        locale,
-        author: fullName,
-        keywords: 'portfolio, software developer, projects, skills, experience',
-      });
-
-      // Build social links for sameAs
-      const sameAs: string[] = [];
-      if (profile.linkedin_url) sameAs.push(profile.linkedin_url);
-      if (profile.github_url) sameAs.push(profile.github_url);
-      if (profile.instagram_url) sameAs.push(profile.instagram_url);
-
-      // Set JSON-LD structured data
-      this.seoService.setJsonLd([
-        this.seoService.buildWebSiteSchema(fullName || 'StevSant'),
-        this.seoService.buildPersonSchema({
-          name: fullName,
-          email: profile.email,
-          url: siteUrl,
-          image: this.data.avatarUrl(),
-          sameAs,
-        }),
-      ]);
-    }
   }
 
-  toggleMobileMenu(): void {
-    this.mobileMenuOpen.update((open) => !open);
-  }
-
-  closeMobileMenu(): void {
-    this.mobileMenuOpen.set(false);
-  }
-
-  toggleMoreMenu(): void {
-    this.cvMenuOpen.set(false);
-    this.moreMenuOpen.update((v) => !v);
-  }
-
-  toggleCvMenu(): void {
-    this.moreMenuOpen.set(false);
-    this.cvMenuOpen.update((v) => !v);
-  }
-
-  closeAllMenus(): void {
-    this.moreMenuOpen.set(false);
-    this.cvMenuOpen.set(false);
-    this.mobileMenuOpen.set(false);
+  /** A plain fragment link would resolve against <base href> and leave the current page. */
+  skipToContent(event: Event): void {
+    event.preventDefault();
+    document.getElementById('main-content')?.focus();
   }
 
   @HostListener('window:beforeunload')

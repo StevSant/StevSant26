@@ -1,16 +1,18 @@
 import { Component, inject, OnInit, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
 import { PortfolioDataService } from '../services/portfolio-data.service';
+import { whenDataReady } from '../services/when-data-ready.util';
 import { SeoService } from '@core/services/seo.service';
 import { TranslateService } from '@core/services/translate.service';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
-import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
+import { PortfolioPageComponent } from '../components/portfolio-page/portfolio-page.component';
+import { SectionHeadingComponent } from '@shared/components/section-heading/section-heading.component';
+import { EmptyStateComponent } from '../components/empty-state/empty-state.component';
+import { TimelineEntryComponent } from '../components/timeline-entry/timeline-entry.component';
 import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
+import { LineIconComponent } from '@shared/components/line-icon';
+import { ProgressiveImageComponent } from '@shared/components/progressive-image/progressive-image.component';
 import { Education, EducationType } from '@core/models';
 import { parseLocalDate } from '@shared/utils/parse-local-date.util';
-import { countMonthsBetween } from '@shared/utils/count-months-between.util';
-import { MatIcon } from '@angular/material/icon';
 import { PortfolioTimelineSkeletonComponent } from '@shared/components/portfolio-timeline-skeleton/portfolio-timeline-skeleton.component';
 
 interface EducationGroup {
@@ -18,16 +20,20 @@ interface EducationGroup {
   items: Education[];
 }
 
+const TYPE_ORDER: readonly EducationType[] = ['formal', 'course', 'certification'];
+
 @Component({
   selector: 'app-portfolio-education',
   standalone: true,
   imports: [
-    CommonModule,
-    RouterModule,
     TranslatePipe,
-    ScrollRevealDirective,
+    PortfolioPageComponent,
+    SectionHeadingComponent,
+    EmptyStateComponent,
+    TimelineEntryComponent,
     TrackInterestDirective,
-    MatIcon,
+    LineIconComponent,
+    ProgressiveImageComponent,
     PortfolioTimelineSkeletonComponent,
   ],
   templateUrl: './portfolio-education.component.html',
@@ -37,35 +43,40 @@ export class PortfolioEducationComponent implements OnInit {
   private seoService = inject(SeoService);
   private translate = inject(TranslateService);
 
-  /** All educations sorted oldest first */
-  sortedEducations = computed(() => {
-    return [...this.data.educations()].sort((a, b) => {
-      const dateA = a.start_date ? new Date(a.start_date).getTime() : 0;
-      const dateB = b.start_date ? new Date(b.start_date).getTime() : 0;
-      return dateA - dateB; // oldest first
-    });
-  });
-
-  /** Educations grouped by type: formal, course, certification */
+  /** Formal studies, courses and certifications, each newest first. */
   educationGroups = computed<EducationGroup[]>(() => {
-    const all = this.sortedEducations();
-    const typeOrder: EducationType[] = ['formal', 'course', 'certification'];
-    const groups: EducationGroup[] = [];
-
-    for (const type of typeOrder) {
-      const items = all.filter((e) => (e.education_type || 'formal') === type);
-      if (items.length > 0) {
-        groups.push({ type, items });
-      }
-    }
-    return groups;
+    const time = (education: Education) =>
+      education.start_date ? parseLocalDate(education.start_date).getTime() : 0;
+    const newestFirst = [...this.data.educations()].sort((a, b) => time(b) - time(a));
+    return TYPE_ORDER.map((type) => ({
+      type,
+      items: newestFirst.filter((education) => (education.education_type || 'formal') === type),
+    })).filter((group) => group.items.length > 0);
   });
 
-  /** Total count of all education entries */
-  totalCount = computed(() => this.data.educations().length);
+  /** The degree or course name, or the institution when it has none. */
+  title(education: Education): string {
+    return this.data.getEntityTranslation(education, 'degree') || education.institution;
+  }
 
-  async ngOnInit(): Promise<void> {
-    await this.data.initialize();
+  subtitle(education: Education): string {
+    const field = this.data.getEntityTranslation(education, 'field_of_study');
+    const parts =
+      field && field !== this.title(education)
+        ? [education.institution, field]
+        : [education.institution];
+    return parts.filter((part) => part !== this.title(education)).join(', ');
+  }
+
+  constructor() {
+    whenDataReady(this.data, () => this.updateSeo());
+  }
+
+  ngOnInit(): Promise<void> {
+    return this.data.initialize();
+  }
+
+  private updateSeo(): void {
     const siteUrl = this.seoService.getSiteUrl();
     const locale = this.translate.currentLang() === 'es' ? 'es_ES' : 'en_US';
     this.seoService.updateMeta({
@@ -81,49 +92,5 @@ export class PortfolioEducationComponent implements OnInit {
         { name: this.translate.instant('seo.education.title'), url: `${siteUrl}/education` },
       ]),
     );
-  }
-
-  isOngoing(edu: Education): boolean {
-    return !edu.end_date;
-  }
-
-  getDegree(edu: Education): string {
-    return this.data.getEntityTranslation(edu, 'degree');
-  }
-
-  getFieldOfStudy(edu: Education): string {
-    return this.data.getEntityTranslation(edu, 'field_of_study');
-  }
-
-  getDescription(edu: Education): string {
-    return this.data.getEntityTranslation(edu, 'description');
-  }
-
-  formatYear(dateStr: string | null): string {
-    if (!dateStr) return '';
-    return parseLocalDate(dateStr).getFullYear().toString();
-  }
-
-  getDuration(edu: Education): string {
-    if (!edu.start_date) return '';
-    const start = parseLocalDate(edu.start_date);
-    const end = edu.end_date ? parseLocalDate(edu.end_date) : new Date();
-    const months = countMonthsBetween(start, end);
-    const years = Math.floor(months / 12);
-    const remainingMonths = months % 12;
-    if (years > 0 && remainingMonths > 0) return `${years}a ${remainingMonths}m`;
-    if (years > 0) return `${years}a`;
-    return `${remainingMonths}m`;
-  }
-
-  getTypeIcon(type: EducationType): string {
-    switch (type) {
-      case 'formal':
-        return 'school';
-      case 'course':
-        return 'menu_book';
-      case 'certification':
-        return 'verified';
-    }
   }
 }

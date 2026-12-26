@@ -29,6 +29,9 @@ interface Dot3D {
         width: 100%;
         height: 100%;
         position: relative;
+        /* The canvas draws with these two, so the globe follows the active theme. */
+        color: var(--color-text-primary);
+        accent-color: var(--color-success);
       }
       canvas {
         display: block;
@@ -43,12 +46,15 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
   latitude = input(0);
   longitude = input(0);
-  markerColor = input('#22c55e');
   autoRotate = input(true);
 
   private platformId = inject(PLATFORM_ID);
   private ctx!: CanvasRenderingContext2D;
   private animationId = 0;
+  private visibilityObserver?: IntersectionObserver;
+  private prefersReducedMotion = false;
+  private inkColor = '';
+  private markerColor = '';
   private landDots: Dot3D[] = [];
   private gridDots: Dot3D[] = [];
   private rotation = 0;
@@ -73,10 +79,20 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     this.generateDots();
     this.setInitialRotation();
     this.isInitialized = true;
-    this.animate();
+    this.prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    this.resizeObserver = new ResizeObserver(() => this.setupCanvas());
+    this.resizeObserver = new ResizeObserver(() => {
+      this.setupCanvas();
+      this.draw();
+    });
     this.resizeObserver.observe(canvas.parentElement || canvas);
+
+    // Animate only while on screen.
+    this.visibilityObserver = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(this.animationId);
+      if (entry.isIntersecting) this.animate();
+    });
+    this.visibilityObserver.observe(canvas);
   }
 
   private latLngEffect = effect(() => {
@@ -91,6 +107,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     if (this.animationId) cancelAnimationFrame(this.animationId);
     this.resizeObserver?.disconnect();
+    this.visibilityObserver?.disconnect();
   }
 
   private setupCanvas(): void {
@@ -184,6 +201,13 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
 
   private animate = (): void => {
     this.animationId = requestAnimationFrame(this.animate);
+    if (this.prefersReducedMotion) {
+      // Keep the loop only to follow theme changes: redraw when a colour differs.
+      const { color, accentColor } = getComputedStyle(this.canvasRef().nativeElement);
+      if (color === this.inkColor && accentColor === this.markerColor) return;
+      this.draw();
+      return;
+    }
     if (this.autoRotate()) this.rotation += 0.001;
     this.markerPulse += 0.03;
     this.draw();
@@ -193,6 +217,9 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const canvas = this.canvasRef().nativeElement;
     const ctx = this.ctx;
     if (!ctx) return;
+    const { color, accentColor } = getComputedStyle(canvas);
+    this.inkColor = color;
+    this.markerColor = accentColor;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     const cx = this.centerX;
@@ -200,21 +227,15 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const r = this.globeRadius;
     const s = this.dpr;
 
-    // ── Subtle atmosphere ────────────────────────────────────────
-    const atmo = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 1.12);
-    atmo.addColorStop(0, 'rgba(100, 200, 255, 0.02)');
-    atmo.addColorStop(1, 'transparent');
-    ctx.fillStyle = atmo;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 1.12, 0, Math.PI * 2);
-    ctx.fill();
-
     // ── Globe outline ────────────────────────────────────────────
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+    ctx.strokeStyle = this.inkColor;
     ctx.lineWidth = 1 * s;
+    ctx.globalAlpha = 0.12;
     ctx.stroke();
+
+    ctx.fillStyle = this.inkColor;
 
     // ── Ocean grid dots (very faint, define sphere shape) ────────
     for (const d of this.gridDots) {
@@ -223,7 +244,7 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       const dn = (p.depth + 1) / 2;
       ctx.beginPath();
       ctx.arc(p.px, p.py, 0.4 * s, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, 255, 255, ${0.02 + dn * 0.05})`;
+      ctx.globalAlpha = 0.04 + dn * 0.08;
       ctx.fill();
     }
 
@@ -236,9 +257,11 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
       const size = (0.5 + dn * 0.9) * s;
       ctx.beginPath();
       ctx.arc(p.px, p.py, size, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+      ctx.globalAlpha = alpha;
       ctx.fill();
     }
+
+    ctx.globalAlpha = 1;
 
     // ── Marker ───────────────────────────────────────────────────
     this.drawMarker();
@@ -262,38 +285,21 @@ export class GlobeComponent implements AfterViewInit, OnDestroy {
     const pulse = Math.sin(this.markerPulse);
     const pn = 0.5 + pulse * 0.5;
 
-    // Glow
-    const gr = (16 + pulse * 5) * s;
-    const grad = ctx.createRadialGradient(p.px, p.py, 0, p.px, p.py, gr);
-    grad.addColorStop(0, `rgba(34, 197, 94, ${0.3 * pn})`);
-    grad.addColorStop(1, 'rgba(34, 197, 94, 0)');
-    ctx.beginPath();
-    ctx.arc(p.px, p.py, gr, 0, Math.PI * 2);
-    ctx.fillStyle = grad;
-    ctx.fill();
-
     // Pulse ring
     const rr = (8 + pulse * 3) * s;
     ctx.beginPath();
     ctx.arc(p.px, p.py, rr, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(34, 197, 94, ${0.35 * pn})`;
+    ctx.strokeStyle = this.markerColor;
     ctx.lineWidth = 1.5 * s;
+    ctx.globalAlpha = 0.6 * pn;
     ctx.stroke();
+    ctx.globalAlpha = 1;
 
     // Core dot
     const cr = 3.5 * s;
     ctx.beginPath();
     ctx.arc(p.px, p.py, cr, 0, Math.PI * 2);
-    ctx.fillStyle = this.markerColor();
-    ctx.shadowColor = this.markerColor();
-    ctx.shadowBlur = 12 * s;
-    ctx.fill();
-    ctx.shadowBlur = 0;
-
-    // Inner highlight
-    ctx.beginPath();
-    ctx.arc(p.px, p.py, cr * 0.35, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.fillStyle = this.markerColor;
     ctx.fill();
   }
 }

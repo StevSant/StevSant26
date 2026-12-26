@@ -1,0 +1,15 @@
+<app-entry-card
+  [variant]="variant()"
+  [heading]="title()"
+  [headingLevel]="headingLevel()"
+  [link]="link()"
+  [imageUrl]="imageUrl()"
+  [transitionName]="transitionName()"
+  [outcome]="outcome()"
+  [meta]="meta()"
+  [description]="description()"
+  [priority]="priority()"
+>
+  <app-skill-tags [usages]="usages()" [max]="maxSkills()" />
+  <app-project-links [project]="project()" [projectTitle]="title()" />
+</app-entry-card>

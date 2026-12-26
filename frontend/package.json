@@ -5,11 +5,12 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "postbuild": "node scripts/finalize-build.js",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "serve:ssr:stevsant26": "node dist/stevsant26/server/server.mjs",
     "analyze": "ng build --source-map && source-map-explorer dist/stevsant26/browser/*.js",
-    "generate:sitemap": "node scripts/generate-sitemap.js",
+    "generate:sitemap": "node scripts/finalize-build.js --update-public",
     "lint": "ng lint",
     "e2e": "npx playwright test --config=e2e/playwright.config.ts"
   },

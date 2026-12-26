@@ -1,143 +1,49 @@
-import {
-  Component,
-  inject,
-  input,
-  signal,
-  OnInit,
-  OnDestroy,
-  HostListener,
-  ElementRef,
-  PLATFORM_ID,
-  output,
-} from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { RouterModule } from '@angular/router';
-import { TranslatePipe } from '@shared/pipes/translate.pipe';
-import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Profile } from '@core/models';
+import { TranslateService } from '@core/services/translate.service';
+import { LineIconComponent } from '@shared/components/line-icon';
+import { ProgressiveImageComponent } from '@shared/components/progressive-image/progressive-image.component';
 import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
-import { MatIcon } from '@angular/material/icon';
-import { Document } from '@core/models';
-import { AnalyticsTrackingService } from '@core/services/analytics-tracking.service';
-import { downloadFile } from '@shared/utils/download-file.util';
+import { TranslatePipe } from '@shared/pipes/translate.pipe';
+import { formatGmtOffset } from '@shared/utils/format-gmt-offset.util';
+import { formatLocation } from '@shared/utils/format-location.util';
+import { CvService } from '../../services/cv.service';
+import { PortfolioCareerTraceComponent } from '../portfolio-career-trace/portfolio-career-trace.component';
 
+/** First screen: who, current role, availability and the CV one click away, over the career trace. */
 @Component({
   selector: 'app-portfolio-hero',
-  standalone: true,
   imports: [
-    CommonModule,
-    RouterModule,
-    TranslatePipe,
-    ScrollRevealDirective,
+    LineIconComponent,
+    PortfolioCareerTraceComponent,
+    ProgressiveImageComponent,
+    RouterLink,
     TrackInterestDirective,
-    MatIcon,
+    TranslatePipe,
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './portfolio-hero.component.html',
+  styleUrl: './portfolio-hero.component.css',
 })
-export class PortfolioHeroComponent implements OnInit, OnDestroy {
-  private elRef = inject(ElementRef);
-  private platformId = inject(PLATFORM_ID);
-  private analytics = inject(AnalyticsTrackingService);
+export class PortfolioHeroComponent {
+  protected readonly cv = inject(CvService);
+  private readonly translate = inject(TranslateService);
 
-  // Inputs from parent
-  firstName = input<string>('');
-  lastName = input<string>('');
-  nickname = input<string | null>(null);
-  isAvailable = input<boolean | undefined>(undefined);
-  avatarUrl = input<string | null>(null);
-  bannerUrl = input<string | null>(null);
-  profileJobTitle = input<string>('');
-  yearsOfExperience = input<number>(0);
-  cvDocuments = input<Document[]>([]);
+  readonly profile = input.required<Profile | null>();
+  readonly avatarUrl = input<string | null>(null);
+  readonly role = input<string>('');
+  /** Current employer, if any */
+  readonly company = input<string>('');
 
-  // Output events
-  imageModalOpen = output<{ url: string; alt: string }>();
+  protected readonly fullName = computed(() =>
+    [this.profile()?.first_name, this.profile()?.last_name].filter(Boolean).join(' '),
+  );
 
-  /** Typing animation state */
-  typingText = signal('');
-  showTypingCursor = signal(false);
-  private typingInterval?: ReturnType<typeof setInterval>;
-  private cursorTimeout?: ReturnType<typeof setTimeout>;
+  protected readonly location = computed(() => {
+    const profile = this.profile();
+    return formatLocation(profile?.city, profile?.country_code, this.translate.currentLang());
+  });
 
-  // CV dropdown state
-  cvMenuOpen = signal(false);
-  downloading = signal(false);
-
-  ngOnInit(): void {
-    this.startTypingAnimation();
-  }
-
-  ngOnDestroy(): void {
-    if (this.typingInterval) clearInterval(this.typingInterval);
-    if (this.cursorTimeout) clearTimeout(this.cursorTimeout);
-  }
-
-  private startTypingAnimation(): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      this.typingText.set(this.profileJobTitle());
-      return;
-    }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      this.typingText.set(this.profileJobTitle());
-      return;
-    }
-
-    const text = this.profileJobTitle();
-    if (!text) return;
-
-    this.showTypingCursor.set(true);
-    let i = 0;
-
-    this.typingInterval = setInterval(() => {
-      i++;
-      this.typingText.set(text.slice(0, i));
-      if (i >= text.length) {
-        clearInterval(this.typingInterval);
-        this.cursorTimeout = setTimeout(() => this.showTypingCursor.set(false), 2000);
-      }
-    }, 60);
-  }
-
-  openImageModal(url: string, alt: string): void {
-    this.imageModalOpen.emit({ url, alt });
-  }
-
-  toggleCvMenu(): void {
-    this.cvMenuOpen.update((v) => !v);
-  }
-
-  closeCvMenu(): void {
-    this.cvMenuOpen.set(false);
-  }
-
-  async downloadCv(cv: Document): Promise<void> {
-    if (this.downloading()) return;
-    this.downloading.set(true);
-    this.analytics.trackCvDownload({
-      documentId: cv.id,
-      fileName: cv.label || cv.file_name || 'CV',
-      language: cv.language?.name || undefined,
-    });
-    try {
-      await downloadFile(cv.url, cv.file_name || 'CV.pdf');
-    } finally {
-      this.downloading.set(false);
-    }
-  }
-
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    if (
-      this.cvMenuOpen() &&
-      !this.elRef.nativeElement.querySelector('.relative')?.contains(event.target)
-    ) {
-      this.closeCvMenu();
-    }
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscapeKey(): void {
-    if (this.cvMenuOpen()) {
-      this.closeCvMenu();
-    }
-  }
+  protected readonly gmtOffset = computed(() => formatGmtOffset(this.profile()?.timezone));
 }

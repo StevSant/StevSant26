@@ -1,4 +1,22 @@
-import { RenderMode, ServerRoute } from '@angular/ssr';
+import { PrerenderFallback, RenderMode, ServerRoute } from '@angular/ssr';
+import { inject } from '@angular/core';
+import { PortfolioDatasetLoader } from './features/portfolio/services/portfolio-dataset-loader.service';
+
+/** One page per item published at build time. Later items are rendered in the browser. */
+function prerenderDetails(
+  path: string,
+  table: 'projects' | 'experiences' | 'competitions' | 'events',
+): ServerRoute {
+  return {
+    path,
+    renderMode: RenderMode.Prerender,
+    fallback: PrerenderFallback.Client,
+    getPrerenderParams: async () => {
+      const dataset = await inject(PortfolioDatasetLoader).loadForPrerender();
+      return dataset[table].map(({ id }) => ({ id: String(id) }));
+    },
+  };
+}
 
 export const serverRoutes: ServerRoute[] = [
   // Auth
@@ -44,7 +62,16 @@ export const serverRoutes: ServerRoute[] = [
     path: 'contact',
     renderMode: RenderMode.Prerender,
   },
-  // Dynamic detail pages — client-side (data from Supabase)
+  prerenderDetails('projects/:id', 'projects'),
+  prerenderDetails('experience/:id', 'experiences'),
+  prerenderDetails('competitions/:id', 'competitions'),
+  prerenderDetails('events/:id', 'events'),
+  // Published as 404.html by scripts/finalize-build.js
+  {
+    path: 'not-found',
+    renderMode: RenderMode.Prerender,
+  },
+  // Referrer links and unknown URLs
   {
     path: '**',
     renderMode: RenderMode.Client,

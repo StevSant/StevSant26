@@ -1,24 +1,26 @@
 import {
+  ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  afterNextRender,
+  computed,
   input,
   signal,
-  ChangeDetectionStrategy,
-  ElementRef,
-  inject,
-  PLATFORM_ID,
-  AfterViewInit,
-  OnDestroy,
+  viewChild,
 } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { buildImageSrcset } from '@shared/utils/build-image-srcset.util';
 
 /**
- * Progressive image component that displays a blurred placeholder
- * and fades to sharp once the full image has loaded.
+ * Image that downloads at the size it is shown, over a placeholder that holds its space.
+ *
+ * The image itself is never hidden, so it also shows in prerendered pages before hydration. If the
+ * resized versions are unavailable it falls back to the original file.
  *
  * Usage:
  *   <app-progressive-image
  *     src="https://example.com/image.jpg"
  *     alt="Description"
+ *     sizes="(min-width: 1024px) 360px, 100vw"
  *     containerClass="w-full h-40"
  *     imgClass="object-cover"
  *   />
@@ -29,46 +31,42 @@ import { isPlatformBrowser } from '@angular/common';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './progressive-image.component.html',
 })
-export class ProgressiveImageComponent implements AfterViewInit, OnDestroy {
+export class ProgressiveImageComponent {
   /** Full-resolution image URL */
   src = input.required<string>();
   /** Alt text for accessibility */
   alt = input<string>('');
+  /** Displayed width of the image, in `sizes` attribute syntax */
+  sizes = input<string>('100vw');
+  /** Set on images above the fold: loads at once and before other images */
+  priority = input<boolean>(false);
   /** CSS classes for the container div */
   containerClass = input<string>('');
   /** CSS classes for the img element */
   imgClass = input<string>('');
-  /** Loading strategy */
+  /** Loading strategy, ignored for priority images */
   loading = input<'lazy' | 'eager'>('lazy');
   /** Decoding strategy */
   decoding = input<'async' | 'sync' | 'auto'>('async');
 
-  loaded = signal(false);
+  private image = viewChild.required<ElementRef<HTMLImageElement>>('image');
+  /** Image whose resized versions failed to load */
+  private failedSrc = signal<string | null>(null);
 
-  private platformId = inject(PLATFORM_ID);
-  private el = inject(ElementRef);
-  private observer?: IntersectionObserver;
+  protected srcset = computed(() =>
+    this.failedSrc() === this.src() ? null : buildImageSrcset(this.src()),
+  );
 
-  ngAfterViewInit(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
-
-    // If image is already cached and loaded immediately
-    const img = this.el.nativeElement.querySelector('img');
-    if (img?.complete && img.naturalWidth > 0) {
-      this.loaded.set(true);
-    }
-  }
-
-  onImageLoad(): void {
-    this.loaded.set(true);
+  constructor() {
+    // A prerendered image can fail before Angular starts listening for its events.
+    afterNextRender(() => {
+      const image = this.image().nativeElement;
+      if (!image.complete || !image.currentSrc) return;
+      if (image.naturalWidth === 0) this.onImageError();
+    });
   }
 
   onImageError(): void {
-    // Still remove blur on error to avoid stuck state
-    this.loaded.set(true);
-  }
-
-  ngOnDestroy(): void {
-    this.observer?.disconnect();
+    if (this.srcset()) this.failedSrc.set(this.src());
   }
 }

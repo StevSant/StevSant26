@@ -1,8 +1,9 @@
-import { Injectable, signal, PLATFORM_ID, inject } from '@angular/core';
+import { Injectable, linkedSignal, signal, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Language, DEFAULT_LANGUAGE_CODE, getTranslation } from '../models';
 import { LoggerService } from './logger.service';
 import { CrudService } from './crud.service';
+import { TranslateService } from './translate.service';
 
 const LANGUAGE_STORAGE_KEY = 'portfolio_language';
 
@@ -16,8 +17,10 @@ export class LanguageService {
   private crudService = inject(CrudService);
   private logger = inject(LoggerService);
 
-  // Current language code signal
-  currentLanguageCode = signal<string>(DEFAULT_LANGUAGE_CODE);
+  private translateService = inject(TranslateService);
+
+  /** Content language. Follows the interface language so both always switch together. */
+  currentLanguageCode = linkedSignal<string>(() => this.translateService.currentLang());
 
   // Available languages from database
   supportedLanguages = signal<Language[]>([]);
@@ -32,13 +35,12 @@ export class LanguageService {
   }
 
   /**
-   * Initialize the service - load languages and restore saved preference
+   * Initialize the service - load the languages available for content
    */
   private async initialize(): Promise<void> {
     // Only load from database in browser environment
     if (isPlatformBrowser(this.platformId)) {
       await this.loadLanguages();
-      this.loadSavedLanguage();
     }
     this.loading.set(false);
   }
@@ -62,32 +64,6 @@ export class LanguageService {
   }
 
   /**
-   * Load saved language from localStorage
-   */
-  private loadSavedLanguage(): void {
-    // First check own storage key
-    const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (saved && this.isValidLanguage(saved)) {
-      this.currentLanguageCode.set(saved);
-      return;
-    }
-
-    // Fall back to TranslateService's storage key for synchronization
-    const appLang = localStorage.getItem('app_language');
-    if (appLang && (this.isValidLanguage(appLang) || ['es', 'en'].includes(appLang))) {
-      this.currentLanguageCode.set(appLang);
-      localStorage.setItem(LANGUAGE_STORAGE_KEY, appLang);
-      return;
-    }
-
-    // Try to detect browser language
-    const browserLang = navigator.language.split('-')[0];
-    if (this.isValidLanguage(browserLang)) {
-      this.currentLanguageCode.set(browserLang);
-    }
-  }
-
-  /**
    * Check if a language code is valid (exists in supported languages)
    */
   private isValidLanguage(langCode: string): boolean {
@@ -99,9 +75,10 @@ export class LanguageService {
    */
   setLanguage(languageCode: string): void {
     // If supported languages are loaded, validate; otherwise accept 'es' and 'en' as known codes
-    const isValid = this.supportedLanguages().length > 0
-      ? this.isValidLanguage(languageCode)
-      : ['es', 'en'].includes(languageCode);
+    const isValid =
+      this.supportedLanguages().length > 0
+        ? this.isValidLanguage(languageCode)
+        : ['es', 'en'].includes(languageCode);
 
     if (isValid) {
       this.currentLanguageCode.set(languageCode);

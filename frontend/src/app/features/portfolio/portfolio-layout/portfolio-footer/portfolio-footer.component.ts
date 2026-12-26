@@ -1,21 +1,35 @@
-import { Component, input, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { PortfolioDataService } from '../../services/portfolio-data.service';
+import { PORTFOLIO_NAV_LINKS } from '../portfolio-nav-links.constants';
 
 @Component({
   selector: 'app-portfolio-footer',
-  standalone: true,
-  imports: [CommonModule, RouterModule, TranslatePipe],
+  imports: [RouterLink, TranslatePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './portfolio-footer.component.html',
 })
 export class PortfolioFooterComponent {
-  protected data = inject(PortfolioDataService);
-  profileName = input<string>('');
-  currentYear = input<number>(new Date().getFullYear());
+  private readonly data = inject(PortfolioDataService);
 
-  scrollToTop(): void {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  readonly profileName = input<string>('');
+  readonly currentYear = input<number>(new Date().getFullYear());
+
+  protected readonly pages = PORTFOLIO_NAV_LINKS;
+
+  protected readonly profileLinks = computed(() => {
+    const profile = this.data.profile();
+    return [
+      { label: 'LinkedIn', url: profile?.linkedin_url },
+      { label: 'GitHub', url: profile?.github_url },
+      { label: 'Instagram', url: profile?.instagram_url },
+    ].filter((link) => !!link.url);
+  });
+  protected readonly email = computed(() => this.data.profile()?.email);
+
+  protected scrollToTop(): void {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   }
 }

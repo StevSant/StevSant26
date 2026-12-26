@@ -1,0 +1,47 @@
+<section class="home-section border-t border-(--color-divider)">
+  <div class="max-w-6xl mx-auto">
+    <h2 class="title text-[clamp(2.75rem,8vw,5rem)] text-(--color-text-primary)">
+      {{ 'portfolio.home.contact.title' | translate }}
+    </h2>
+    @if (profile()?.is_available && location()) {
+      <p class="mt-6 text-xl text-(--color-text-secondary) max-w-[50ch]">
+        {{ 'portfolio.home.contact.available' | translate: { location: location() } }}
+      </p>
+    }
+    @if (profile()?.email; as email) {
+      <a
+        [href]="'mailto:' + email"
+        class="mt-8 inline-block py-1 font-medium text-[clamp(1.125rem,5vw,2rem)] text-(--color-text-primary) underline decoration-(--color-accent-muted) decoration-1 underline-offset-8 hover:decoration-(--color-accent) transition-colors break-all"
+        >{{ email }}</a
+      >
+    }
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a
+        routerLink="contact"
+        class="home-button home-button--primary"
+        appTrackInterest
+        [trackType]="'cta'"
+        trackKey="contact"
+        trackLabel="Contact"
+      >
+        <app-line-icon name="mail" />
+        {{ 'portfolio.home.getInTouch' | translate }}
+      </a>
+      @if (cv.preferred(); as document) {
+        <button
+          type="button"
+          class="home-button home-button--secondary"
+          [disabled]="cv.downloading()"
+          appTrackInterest
+          [trackType]="'cta'"
+          trackKey="cv"
+          trackLabel="CV"
+          (click)="cv.download(document)"
+        >
+          <app-line-icon name="download" />
+          {{ 'portfolio.downloadCV' | translate }}
+        </button>
+      }
+    </div>
+  </div>
+</section>

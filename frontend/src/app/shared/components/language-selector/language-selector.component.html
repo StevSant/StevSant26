@@ -1,40 +1,47 @@
-<div class="relative">
-  <button
-    type="button"
-    (click)="toggleDropdown()"
-    class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-(--color-bg-tertiary) transition-colors text-(--color-text-secondary)"
-  >
-    <mat-icon class="text-[20px]">language</mat-icon>
-    <span class="text-sm font-medium uppercase">{{ translateService.currentLang() }}</span>
-    <mat-icon class="text-[16px] transition-transform" [class.rotate-180]="isOpen()"
-      >expand_more</mat-icon
+@if (inline()) {
+  <div class="picker-inline" role="group" [attr.aria-label]="'portfolio.nav.language' | translate">
+    <ng-container [ngTemplateOutlet]="options" />
+  </div>
+} @else {
+  <div class="picker" appDisclosure #menu="appDisclosure">
+    <button
+      type="button"
+      class="picker-trigger"
+      [attr.aria-label]="
+        ('portfolio.nav.language' | translate) + ': ' + translateService.currentLang().toUpperCase()
+      "
+      [attr.aria-controls]="menu.panelId"
+      [attr.aria-expanded]="menu.isOpen()"
+      (click)="menu.toggle()"
     >
-  </button>
-
-  @if (isOpen()) {
+      <app-line-icon name="globe" />
+      <span class="picker-code">{{ translateService.currentLang() }}</span>
+    </button>
     <div
-      class="absolute right-0 mt-2 w-40 bg-(--color-bg-secondary) border border-(--color-border-primary) rounded-lg shadow-lg z-50 py-1"
+      class="picker-panel"
+      role="group"
+      [attr.aria-label]="'portfolio.nav.language' | translate"
+      [id]="menu.panelId"
+      [hidden]="!menu.isOpen()"
     >
-      @for (lang of languages; track lang.code) {
-        <button
-          type="button"
-          (click)="selectLanguage(lang.code)"
-          class="w-full px-4 py-2 text-left text-sm hover:bg-(--color-bg-tertiary) transition-colors flex items-center gap-2"
-          [class.text-(--color-accent)]="translateService.currentLang() === lang.code"
-          [class.text-(--color-text-primary)]="translateService.currentLang() !== lang.code"
-        >
-          <span class="text-lg">{{ lang.flag }}</span>
-          <span>{{ lang.name }}</span>
-          @if (translateService.currentLang() === lang.code) {
-            <mat-icon class="text-[16px] ml-auto">check</mat-icon>
-          }
-        </button>
-      }
+      <ng-container [ngTemplateOutlet]="options" [ngTemplateOutletContext]="{ menu }" />
     </div>
-  }
-</div>
-
-<!-- Backdrop to close dropdown -->
-@if (isOpen()) {
-  <div class="fixed inset-0 z-40" (click)="closeDropdown()"></div>
+  </div>
 }
+
+<ng-template #options let-menu="menu">
+  @for (lang of languages; track lang.code) {
+    <button
+      type="button"
+      class="picker-option"
+      [attr.lang]="lang.code"
+      [attr.aria-pressed]="translateService.currentLang() === lang.code"
+      (click)="translateService.setLanguage(lang.code); menu?.close()"
+    >
+      <span class="picker-name">{{ lang.name }}</span>
+      @if (translateService.currentLang() === lang.code) {
+        <app-line-icon name="check" />
+      }
+    </button>
+  }
+</ng-template>

@@ -1,0 +1,168 @@
+/* Unscoped, because view-transition pseudo-elements hang from <html>. */
+.site-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--color-divider);
+  background: color-mix(in srgb, var(--color-bg-primary) 92%, transparent);
+  backdrop-filter: blur(12px);
+  /* Its own transition group, so route changes animate the page underneath it. */
+  view-transition-name: site-header;
+}
+
+::view-transition-group(site-header) {
+  z-index: 10;
+}
+
+::view-transition-group(site-header),
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+/* The open menu covers the page, so nothing should show through it. */
+.site-header:has(.site-header__toggle[aria-expanded='true']) {
+  background: var(--color-bg-primary);
+}
+
+.site-header__bar {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  max-width: 72rem;
+  height: 4rem;
+  margin: 0 auto;
+}
+
+.site-header__brand {
+  margin-right: auto;
+  color: var(--color-accent);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 2.75rem;
+  white-space: nowrap;
+}
+
+.site-header__host,
+.site-header__prompt {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.site-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.site-header__contact {
+  display: inline-flex;
+  align-items: center;
+  height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: 0.5rem;
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.site-header__contact:hover,
+.site-header__contact--active {
+  border-color: var(--color-accent);
+}
+
+.site-header__toggle {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: -0.75rem;
+  border-radius: 0.5rem;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.site-header__menu {
+  max-height: calc(100dvh - 4rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.site-header__wide,
+.site-header__search,
+.site-header__host {
+  display: none;
+}
+
+/* CV, contact and the menu button always fit, so the brand gives way first. */
+@media (max-width: 24rem) {
+  .site-header__prompt {
+    display: none;
+  }
+}
+
+@media (max-width: 22rem) {
+  .site-header__bar {
+    gap: 0.5rem;
+  }
+
+  .site-header__actions {
+    gap: 0.25rem;
+  }
+
+  .site-header__contact {
+    padding: 0 0.5rem;
+  }
+
+  .site-header__toggle {
+    margin-right: -0.875rem;
+  }
+}
+
+@media (min-width: 40rem) {
+  .site-header {
+    padding: 0 1.5rem;
+  }
+
+  .site-header__search {
+    display: block;
+  }
+
+  .site-header__host {
+    display: inline;
+  }
+}
+
+@media (min-width: 64rem) {
+  .site-header {
+    padding: 0 2rem;
+  }
+
+  .site-header__wide {
+    display: block;
+  }
+
+  .site-header__toggle,
+  .site-header__menu {
+    display: none;
+  }
+
+  .site-header__brand {
+    margin-right: 0;
+  }
+
+  .site-header__actions {
+    margin-left: auto;
+    gap: 0.25rem;
+  }
+
+  .site-header__contact {
+    margin: 0 0.25rem 0 0.5rem;
+  }
+}

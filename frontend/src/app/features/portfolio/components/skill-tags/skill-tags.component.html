@@ -1,0 +1,20 @@
+<ul
+  class="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-(--color-text-secondary)"
+  [attr.aria-label]="'portfolio.facts.stack' | translate"
+>
+  @for (usage of visible(); track usage.id) {
+    <li class="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <app-skill-icon
+        class="size-3.5 text-(--color-text-muted)"
+        [name]="data.getSkillName(usage)"
+        [iconUrl]="data.getSkillIconUrl(usage)"
+      />
+      {{ data.getSkillName(usage) }}
+    </li>
+  }
+  @if (hiddenCount() > 0) {
+    <li class="text-(--color-text-muted)">
+      {{ 'portfolio.moreCount' | translate: { count: hiddenCount() } }}
+    </li>
+  }
+</ul>

@@ -1,36 +1,23 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { TranslateService } from '@core/services/translate.service';
-import { LanguageService } from '@core/services/language.service';
-import { MatIcon } from '@angular/material/icon';
+import { APP_LANGUAGES } from '@shared/config/app-languages.constants';
+import { DisclosureDirective } from '@shared/directives/disclosure.directive';
+import { TranslatePipe } from '@shared/pipes/translate.pipe';
+import { LineIconComponent } from '../line-icon';
 
 @Component({
   selector: 'app-language-selector',
-  standalone: true,
-  imports: [MatIcon],
+  imports: [NgTemplateOutlet, DisclosureDirective, LineIconComponent, TranslatePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './language-selector.component.html',
+  styleUrl: '../preference-picker.css',
 })
 export class LanguageSelectorComponent {
-  protected translateService = inject(TranslateService);
-  private languageService = inject(LanguageService);
+  protected readonly translateService = inject(TranslateService);
 
-  isOpen = signal(false);
+  /** Lists the options in place instead of behind a dropdown, for use inside another menu. */
+  readonly inline = input(false);
 
-  languages = [
-    { code: 'es', name: 'Español', flag: '🇪🇸' },
-    { code: 'en', name: 'English', flag: '🇺🇸' },
-  ];
-
-  toggleDropdown(): void {
-    this.isOpen.update((v) => !v);
-  }
-
-  closeDropdown(): void {
-    this.isOpen.set(false);
-  }
-
-  selectLanguage(code: string): void {
-    this.translateService.setLanguage(code);
-    this.languageService.setLanguage(code);
-    this.closeDropdown();
-  }
+  protected readonly languages = APP_LANGUAGES;
 }

@@ -3,10 +3,10 @@
 /* ============================================
    MATERIAL SYMBOLS — local class definition
    Ensures it is NOT overridden by Tailwind CSS layers.
-   The @font-face is still loaded via the <link> in index.html.
+   The @font-face rules live in fonts.css.
    ============================================ */
 .material-symbols-outlined {
-  font-family: 'Material Symbols Outlined' !important;
+  font-family: 'Material Symbols Subset' !important;
   font-weight: normal;
   font-style: normal;
   font-size: 24px;
@@ -25,6 +25,12 @@
     'GRAD' 0,
     'opsz' 24;
   -webkit-font-smoothing: antialiased;
+}
+
+/* The dashboard lets the admin type any icon name, and needs the filled style, so it uses the
+   complete set. A new icon on a public page must be added to scripts/icon-subset-names.json. */
+body:has(app-dashboard-layout) .material-symbols-outlined {
+  font-family: 'Material Symbols Full' !important;
 }
 
 /* Mat-icon: allow Tailwind text-[Xpx] to control size */
@@ -94,7 +100,6 @@ mat-icon.mat-icon {
   --color-hero-gradient-start: rgba(10, 10, 10, 0.85);
   --color-hero-gradient-end: rgba(10, 10, 10, 0.95);
   --btn-primary-text: #0a0a0a;
-  --font-display: 'Inter', system-ui, -apple-system, sans-serif;
 
   color-scheme: dark;
 }
@@ -156,7 +161,6 @@ mat-icon.mat-icon {
   --color-hero-gradient-start: rgba(250, 250, 250, 0.85);
   --color-hero-gradient-end: rgba(250, 250, 250, 0.95);
   --btn-primary-text: #ffffff;
-  --font-display: 'Inter', system-ui, -apple-system, sans-serif;
 
   color-scheme: light;
 }
@@ -218,7 +222,6 @@ mat-icon.mat-icon {
   --color-hero-gradient-start: rgba(12, 18, 34, 0.85);
   --color-hero-gradient-end: rgba(12, 18, 34, 0.95);
   --btn-primary-text: #0c1222;
-  --font-display: 'Inter', system-ui, -apple-system, sans-serif;
 
   color-scheme: dark;
 }
@@ -280,7 +283,6 @@ mat-icon.mat-icon {
   --color-hero-gradient-start: rgba(26, 21, 16, 0.85);
   --color-hero-gradient-end: rgba(26, 21, 16, 0.95);
   --btn-primary-text: #1a1510;
-  --font-display: 'Georgia', 'Palatino', serif;
 
   color-scheme: dark;
 }
@@ -289,6 +291,16 @@ mat-icon.mat-icon {
    Tailwind Theme Extension (Layout & Spacing)
    ============================================ */
 @theme {
+  /* Typography */
+  --font-body: 'Instrument Sans', 'Instrument Sans Fallback', system-ui, sans-serif;
+  --font-display: 'Instrument Sans', 'Instrument Sans Fallback', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
+  --default-font-family: var(--font-body);
+  --default-mono-font-family: var(--font-mono);
+
+  /* Motion */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+
   /* Spacing */
   --spacing-card: 1.5rem;
   --spacing-section: 1rem;
@@ -309,17 +321,15 @@ mat-icon.mat-icon {
 
 /* ============================================
    Global Transitions for Theme Switching
+   Kept in the base layer so that Tailwind's transition utilities win on the elements that use them.
    ============================================ */
-html {
-  transition:
-    background-color 0.3s ease,
-    color 0.3s ease;
-}
-
-html * {
-  transition:
-    background-color 0.3s ease,
-    border-color 0.3s ease,
-    color 0.15s ease,
-    box-shadow 0.3s ease;
+@layer base {
+  html,
+  html * {
+    transition:
+      background-color 0.3s ease,
+      border-color 0.3s ease,
+      color 0.15s ease,
+      box-shadow 0.3s ease;
+  }
 }

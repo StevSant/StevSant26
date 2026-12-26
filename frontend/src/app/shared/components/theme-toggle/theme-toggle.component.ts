@@ -1,38 +1,29 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { ThemeService } from '@core/services/theme.service';
-import { ThemeId, ThemeIconType } from '@core/services/theme.types';
 import { AVAILABLE_THEMES } from '@core/services/theme.constants';
+import { THEME_ICONS } from '@shared/config/theme-icons.constants';
+import { DisclosureDirective } from '@shared/directives/disclosure.directive';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
-import { MatIcon } from '@angular/material/icon';
+import { LineIconComponent } from '../line-icon';
 
 @Component({
   selector: 'app-theme-toggle',
-  standalone: true,
-  imports: [TranslatePipe, MatIcon],
+  imports: [NgTemplateOutlet, DisclosureDirective, LineIconComponent, TranslatePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './theme-toggle.component.html',
+  styleUrl: '../preference-picker.css',
 })
 export class ThemeToggleComponent {
-  protected themeService = inject(ThemeService);
+  protected readonly themeService = inject(ThemeService);
 
-  isOpen = signal(false);
-  themes = AVAILABLE_THEMES;
+  /** Lists the options in place instead of behind a dropdown, for use inside another menu. */
+  readonly inline = input(false);
 
-  currentIconType(): ThemeIconType {
-    const current = this.themeService.currentTheme();
-    const theme = AVAILABLE_THEMES.find(t => t.id === current);
-    return theme?.iconType || 'moon';
-  }
-
-  toggleDropdown(): void {
-    this.isOpen.update((v) => !v);
-  }
-
-  closeDropdown(): void {
-    this.isOpen.set(false);
-  }
-
-  selectTheme(themeId: ThemeId): void {
-    this.themeService.setTheme(themeId);
-    this.closeDropdown();
-  }
+  protected readonly themes = AVAILABLE_THEMES;
+  protected readonly icons = THEME_ICONS;
+  protected readonly currentIcon = computed(() => {
+    const current = this.themes.find(({ id }) => id === this.themeService.currentTheme());
+    return THEME_ICONS[current?.iconType ?? 'moon'];
+  });
 }

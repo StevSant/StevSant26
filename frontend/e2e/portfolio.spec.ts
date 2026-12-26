@@ -5,9 +5,9 @@ test.describe('Portfolio - Recruiter Journey', () => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
-    // Verify the page loaded (navbar has a name link)
-    const nameLink = page.locator('nav a[href="./"]').first();
-    await expect(nameLink).toBeVisible();
+    // Verify the page loaded (header has the brand link and the profile name is the heading)
+    await expect(page.locator('app-portfolio-layout header a').first()).toBeVisible();
+    await expect(page.locator('main h1')).not.toBeEmpty();
 
     // Verify main content area exists
     const main = page.locator('main#main-content');
@@ -77,34 +77,31 @@ test.describe('Portfolio - Recruiter Journey', () => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
-    // Get initial theme
-    const initialTheme = await page.locator('html').getAttribute('class');
+    const html = page.locator('html');
+    const initialTheme = (await html.getAttribute('class')) ?? '';
 
-    // Find and click theme toggle button
-    const themeButton = page.locator('app-theme-toggle button').first();
-    if (await themeButton.isVisible()) {
-      await themeButton.click();
-      await page.waitForTimeout(500);
+    // Open the picker, then choose a theme that is not the current one
+    const picker = page.locator('header app-theme-toggle').first();
+    await picker.locator('button[aria-expanded]').click();
+    await picker.locator('button[aria-pressed="false"]').first().click();
 
-      const newTheme = await page.locator('html').getAttribute('class');
-      expect(newTheme).not.toEqual(initialTheme);
-    }
+    await expect(html).not.toHaveClass(initialTheme);
+    await expect(html).toHaveClass(/theme-/);
   });
 
   test('language switch toggles between es and en', async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
-    // Find the language selector button
-    const langButton = page.locator('app-language-selector button').first();
-    if (await langButton.isVisible()) {
-      const initialText = await langButton.textContent();
-      await langButton.click();
-      await page.waitForTimeout(1000);
+    const html = page.locator('html');
+    const initialLang = (await html.getAttribute('lang')) ?? '';
 
-      const newText = await langButton.textContent();
-      expect(newText).not.toEqual(initialText);
-    }
+    // Open the picker, then choose the other language
+    const picker = page.locator('header app-language-selector').first();
+    await picker.locator('button[aria-expanded]').click();
+    await picker.locator('button[aria-pressed="false"]').first().click();
+
+    await expect(html).not.toHaveAttribute('lang', initialLang);
   });
 
   test('navigation between pages works smoothly', async ({ page }) => {

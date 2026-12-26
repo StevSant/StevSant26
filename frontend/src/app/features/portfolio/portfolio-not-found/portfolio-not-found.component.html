@@ -1,0 +1,25 @@
+<app-portfolio-page>
+  <div class="flex min-h-[50vh] flex-col items-start justify-center">
+    <p
+      class="mb-6 max-w-full font-mono text-sm break-all text-(--color-text-muted) sm:text-base"
+      aria-hidden="true"
+    >
+      $ open {{ path }}<br />
+      <span class="text-(--color-text-primary)">404</span>
+    </p>
+    <h1 class="section-heading section-heading--page">
+      {{ 'portfolio.notFound.title' | translate }}
+    </h1>
+    <p class="section-subheading">{{ 'portfolio.notFound.message' | translate }}</p>
+    <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <a routerLink="/" class="btn-primary">{{ 'portfolio.notFound.backHome' | translate }}</a>
+      @for (item of links; track item.labelKey) {
+        <a
+          [routerLink]="item.link"
+          class="py-2 font-medium underline decoration-(--color-border-secondary) underline-offset-4 hover:decoration-current"
+          >{{ item.labelKey | translate }}</a
+        >
+      }
+    </div>
+  </div>
+</app-portfolio-page>

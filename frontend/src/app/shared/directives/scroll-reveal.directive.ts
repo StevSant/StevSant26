@@ -1,98 +1,77 @@
-import { Directive, ElementRef, OnInit, OnDestroy, inject, input, PLATFORM_ID } from '@angular/core';
+import {
+  DestroyRef,
+  Directive,
+  ElementRef,
+  PLATFORM_ID,
+  afterNextRender,
+  inject,
+  input,
+} from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 
+const HIDDEN_CLASS = 'scroll-reveal';
+const VISIBLE_CLASS = 'scroll-reveal--visible';
+/** Reveal once the element is slightly inside the viewport, whatever its height. */
+const VIEWPORT_MARGIN = '0px 0px -8% 0px';
+/** Slightly longer than the CSS reveal, to clean up even if transitionend never fires. */
+const REVEAL_DURATION_MS = 500;
+
+/**
+ * Reveals an element the first time it scrolls into view. Elements already on screen when the page
+ * renders are never hidden, so prerendered content does not flash, and nothing is hidden without
+ * JavaScript or with reduced motion.
+ */
 @Directive({
   selector: '[appScrollReveal]',
   standalone: true,
 })
-export class ScrollRevealDirective implements OnInit, OnDestroy {
-  private el = inject(ElementRef);
-  private platformId = inject(PLATFORM_ID);
+export class ScrollRevealDirective {
+  private element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private observer?: IntersectionObserver;
+  private cleanupTimer?: ReturnType<typeof setTimeout>;
 
-  /** Delay in ms before animation triggers (stagger support) */
+  /** Delay in ms before the reveal starts, to stagger siblings. */
   revealDelay = input<number>(0);
 
-  /** Animation variant: 'default' | 'slide-left' | 'slide-right' | 'scale' | 'blur' | 'fade' */
+  /** 'default' (rises) | 'slide-left' | 'slide-right' | 'fade' */
   revealVariant = input<string>('default');
 
-  /** Enable subtle parallax movement on scroll */
-  revealParallax = input<boolean>(false);
-
-  /** Parallax speed factor (default 0.05 for subtle effect) */
-  revealParallaxSpeed = input<number>(0.05);
-
-  private scrollHandler?: () => void;
-  private rafId?: number;
-
-  ngOnInit(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
-
-    const element = this.el.nativeElement as HTMLElement;
-    const variant = this.revealVariant();
-
-    if (variant === 'slide-left') {
-      element.classList.add('scroll-reveal--slide-left');
-    } else if (variant === 'slide-right') {
-      element.classList.add('scroll-reveal--slide-right');
-    } else if (variant === 'scale') {
-      element.classList.add('scroll-reveal--scale');
-    } else if (variant === 'blur') {
-      element.classList.add('scroll-reveal--blur');
-    } else if (variant === 'fade') {
-      element.classList.add('scroll-reveal--fade');
-    } else {
-      element.classList.add('scroll-reveal');
-    }
-
-    this.observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const delay = this.revealDelay();
-            if (delay > 0) {
-              setTimeout(() => element.classList.add('scroll-reveal--visible'), delay);
-            } else {
-              element.classList.add('scroll-reveal--visible');
-            }
-            this.observer?.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
-    );
-
-    this.observer.observe(element);
-
-    // Parallax effect (only applied to elements that don't use reveal variants)
-    if (this.revealParallax() && variant === 'default') {
-      const speed = this.revealParallaxSpeed();
-      let ticking = false;
-
-      this.scrollHandler = () => {
-        if (!ticking) {
-          ticking = true;
-          this.rafId = requestAnimationFrame(() => {
-            const rect = element.getBoundingClientRect();
-            const windowHeight = window.innerHeight;
-            const elementCenter = rect.top + rect.height / 2;
-            const offset = (elementCenter - windowHeight / 2) * speed;
-            element.style.transform = `translateY(${offset}px)`;
-            ticking = false;
-          });
-        }
-      };
-      window.addEventListener('scroll', this.scrollHandler, { passive: true });
-    }
+  constructor() {
+    afterNextRender({ read: () => this.setup() });
+    inject(DestroyRef).onDestroy(() => {
+      this.observer?.disconnect();
+      clearTimeout(this.cleanupTimer);
+    });
   }
 
-  ngOnDestroy(): void {
+  private setup(): void {
+    if (!this.isBrowser || typeof IntersectionObserver === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (this.element.getBoundingClientRect().top < window.innerHeight) return;
+
+    this.element.style.setProperty('--reveal-delay', `${this.revealDelay()}ms`);
+    this.element.classList.add(HIDDEN_CLASS, this.variantClass());
+    this.observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) this.reveal();
+      },
+      { rootMargin: VIEWPORT_MARGIN },
+    );
+    this.observer.observe(this.element);
+  }
+
+  private reveal(): void {
     this.observer?.disconnect();
-    if (this.scrollHandler) {
-      window.removeEventListener('scroll', this.scrollHandler);
-    }
-    if (this.rafId) {
-      cancelAnimationFrame(this.rafId);
-    }
+    this.element.classList.add(VISIBLE_CLASS);
+    // Hand the element back to its own styles, so hover transitions are not slowed by the reveal.
+    this.cleanupTimer = setTimeout(() => {
+      this.element.classList.remove(HIDDEN_CLASS, VISIBLE_CLASS, this.variantClass());
+      this.element.style.removeProperty('--reveal-delay');
+    }, this.revealDelay() + REVEAL_DURATION_MS);
+  }
+
+  private variantClass(): string {
+    return `${HIDDEN_CLASS}--${this.revealVariant()}`;
   }
 }

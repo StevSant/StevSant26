@@ -1,85 +1,147 @@
-<!-- Featured Projects Section -->
-@if (pinnedProjects().length > 0) {
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="h-px bg-(--color-divider)"></div>
-  </div>
-  <section
-    appScrollReveal
-    revealVariant="scale"
-    class="py-12 sm:py-16 lg:py-24 px-4 sm:px-6 lg:px-8"
-  >
+@if (lead(); as leadProject) {
+  <section class="home-section">
     <div class="max-w-6xl mx-auto">
-      <h2
-        class="text-sm uppercase tracking-[0.3em] text-(--color-text-muted) mb-3 text-center font-medium"
+      <app-section-heading
+        icon="projects"
+        [heading]="'portfolio.home.featuredProjects' | translate"
+      />
+
+      <article
+        class="group relative grid gap-5 lg:grid-cols-12 lg:gap-12 lg:items-end"
+        appTrackInterest
+        [trackType]="'project'"
+        [trackKey]="'' + leadProject.id"
+        [trackLabel]="leadProject.title"
       >
-        {{ 'portfolio.home.featuredProjects' | translate }}
-      </h2>
-      <div class="w-12 h-px bg-(--color-accent) mx-auto mb-8 sm:mb-10 lg:mb-14 opacity-60"></div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
-        @for (project of pinnedProjects(); track project.id) {
-          <a
-            [routerLink]="['projects', project.id]"
-            appTrackInterest
-            [trackType]="'project'"
-            [trackKey]="'' + project.id"
-            [trackLabel]="data.getEntityTranslation(project, 'title')"
-            class="group bg-(--color-bg-secondary) rounded-xl overflow-hidden border border-(--color-card-border) hover:border-(--color-accent)/30 transition-all duration-300 flex flex-col shadow-sm hover:shadow-xl hover:-translate-y-1"
-          >
-            @if (data.getFirstImageUrl('project', project.id)) {
-              <app-progressive-image
-                [src]="data.getFirstImageUrl('project', project.id)!"
-                [alt]="data.getEntityTranslation(project, 'title')"
-                containerClass="h-32 sm:h-40"
-                imgClass="object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-            }
-            <div class="p-4 sm:p-6 flex flex-col flex-1">
-              <h3 class="text-lg font-medium text-(--color-text-primary) mb-2 tracking-tight">
-                {{ data.getEntityTranslation(project, 'title') }}
-              </h3>
-              @if (data.getEntityTranslation(project, 'description')) {
-                <p
-                  class="text-sm text-(--color-text-muted) line-clamp-2 leading-relaxed font-light"
-                >
-                  {{ data.getEntityTranslation(project, 'description') }}
-                </p>
+        <div class="lg:col-span-8">
+          <ng-container
+            *ngTemplateOutlet="
+              picture;
+              context: {
+                project: leadProject,
+                shape: 'aspect-16/10',
+                sizes: '(min-width: 1152px) 660px, (min-width: 1024px) 58vw, 100vw',
               }
-              <!-- Skills -->
-              @if (data.getSkillUsages('project', project.id).length > 0) {
-                <div class="flex flex-wrap gap-1.5 mt-auto pt-3 border-t border-(--color-divider)">
-                  @for (
-                    usage of data.getSkillUsages('project', project.id).slice(0, 4);
-                    track usage.id
-                  ) {
-                    <span
-                      class="skill-chip px-2 py-0.5 text-xs rounded-full bg-(--color-bg-tertiary) text-(--color-text-secondary) border border-(--color-border-primary) inline-flex items-center gap-1"
-                    >
-                      @if (data.getSkillIconUrl(usage)) {
-                        <img
-                          [src]="data.getSkillIconUrl(usage)"
-                          class="w-3.5 h-3.5 object-contain"
-                        />
-                      }
-                      {{ data.getSkillName(usage) }}
-                    </span>
+            "
+          />
+        </div>
+        <div class="lg:col-span-4">
+          <ng-container
+            *ngTemplateOutlet="
+              summary;
+              context: {
+                project: leadProject,
+                titleClass: 'text-3xl sm:text-4xl',
+                clamp: 'line-clamp-5',
+              }
+            "
+          />
+        </div>
+      </article>
+
+      @if (others().length > 0) {
+        <div class="mt-14 sm:mt-20 grid gap-12 md:grid-cols-12 md:gap-x-8 lg:gap-x-12">
+          @for (project of others(); track project.id) {
+            <article
+              class="group relative"
+              [class]="$even ? 'md:col-span-7' : 'md:col-span-5'"
+              appScrollReveal
+              [revealDelay]="$index * 60"
+              appTrackInterest
+              [trackType]="'project'"
+              [trackKey]="'' + project.id"
+              [trackLabel]="project.title"
+            >
+              <ng-container
+                *ngTemplateOutlet="
+                  picture;
+                  context: {
+                    project,
+                    shape: 'aspect-16/10 md:aspect-auto md:h-60 lg:h-[23rem]',
+                    sizes: '(min-width: 768px) 55vw, 100vw',
                   }
-                </div>
-              }
-            </div>
-          </a>
-        }
-      </div>
+                "
+              />
+              <div class="mt-5">
+                <ng-container
+                  *ngTemplateOutlet="
+                    summary;
+                    context: {
+                      project,
+                      titleClass: 'text-2xl sm:text-[1.75rem]',
+                      clamp: 'line-clamp-3',
+                    }
+                  "
+                />
+              </div>
+            </article>
+          }
+        </div>
+      }
 
-      <div class="text-center mt-10">
-        <a
-          routerLink="projects"
-          class="text-xs uppercase tracking-widest text-(--color-text-muted) hover:text-(--color-accent) transition-colors inline-flex items-center gap-1.5"
-        >
-          {{ 'portfolio.home.viewAllProjects' | translate }}
-          <mat-icon class="text-[14px]">chevron_right</mat-icon>
-        </a>
-      </div>
+      <a routerLink="projects" class="home-link inline-block mt-12 py-2">
+        {{ 'portfolio.home.viewAllProjects' | translate }}
+      </a>
     </div>
   </section>
 }
+
+<ng-template #picture let-project="project" let-shape="shape" let-sizes="sizes">
+  @if (project.imageUrl) {
+    <app-ambient-image
+      [class]="shape"
+      [transitionName]="'project-image-' + project.id"
+      [src]="project.imageUrl"
+      [alt]="
+        project.imageAlt || ('portfolio.a11y.screenshotOf' | translate: { title: project.title })
+      "
+      [sizes]="sizes"
+    />
+  }
+</ng-template>
+
+<ng-template #summary let-project="project" let-titleClass="titleClass" let-clamp="clamp">
+  @if (project.award) {
+    <p
+      class="mb-3 inline-flex w-fit items-center gap-2 rounded-md bg-(--color-accent) px-2.5 py-1 font-semibold text-(--btn-primary-text)"
+    >
+      <app-line-icon name="trophy" />{{ project.award }}
+    </p>
+  }
+  <h3 class="title text-(--color-text-primary) text-balance" [class]="titleClass">
+    <!-- The link covers the whole article; the demo link sits above it. -->
+    <a
+      [routerLink]="['projects', project.id]"
+      class="after:absolute after:inset-0 after:content-[''] underline decoration-transparent decoration-2 underline-offset-4 group-hover:decoration-(--color-accent-muted) transition-colors"
+      >{{ project.title }}</a
+    >
+  </h3>
+  @if (project.description) {
+    <p class="mt-3 leading-relaxed text-(--color-text-secondary)" [class]="clamp">
+      {{ project.description }}
+    </p>
+  }
+  @if (project.skills.length > 0) {
+    <ul
+      class="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm text-(--color-text-secondary)"
+      [attr.aria-label]="'portfolio.facts.stack' | translate"
+    >
+      @for (skill of project.skills; track skill) {
+        <li class="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <app-skill-icon class="size-4" [name]="skill" />
+          {{ skill }}
+        </li>
+      }
+    </ul>
+  }
+  @if (project.demoUrl) {
+    <a
+      [href]="project.demoUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="home-link relative z-10 inline-block mt-3 py-2"
+      [attr.aria-label]="('portfolio.viewDemo' | translate) + ': ' + project.title"
+      >{{ 'portfolio.viewDemo' | translate }}</a
+    >
+  }
+</ng-template>
