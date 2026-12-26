@@ -77,99 +77,156 @@
       }
     </section>
 
-    @if (data.profile()?.email; as email) {
-      <section aria-labelledby="write-title">
-        <h2 id="write-title" class="text-2xl font-semibold tracking-tight">
-          {{ 'portfolio.contact.writeTitle' | translate }}
-        </h2>
-        <p class="mt-2 mb-6 max-w-[52ch] text-(--color-text-secondary)">
-          {{ 'portfolio.contact.howItWorks' | translate }}
-        </p>
+    <section aria-labelledby="write-title">
+      <h2 id="write-title" class="text-2xl font-semibold tracking-tight">
+        {{ 'portfolio.contact.writeTitle' | translate }}
+      </h2>
+      <p class="mt-2 mb-6 max-w-[52ch] text-(--color-text-secondary)">
+        {{ 'portfolio.contact.howItWorks' | translate }}
+      </p>
 
-        <form #form="ngForm" (ngSubmit)="openDraft(form)" novalidate class="flex flex-col gap-5">
-          <div>
-            <label for="contact-name" class="mb-1.5 block font-medium">
-              {{ 'portfolio.contact.name' | translate }}
-            </label>
-            <input
-              id="contact-name"
-              type="text"
-              name="name"
-              autocomplete="name"
-              required
-              pattern=".*\S.*"
-              #name="ngModel"
-              [ngModel]="contactName()"
-              (ngModelChange)="contactName.set($event)"
-              [attr.aria-invalid]="name.invalid && name.touched ? 'true' : null"
-              [attr.aria-describedby]="name.invalid && name.touched ? 'contact-name-error' : null"
-              [class]="field"
-            />
-            @if (name.invalid && name.touched) {
-              <p id="contact-name-error" class="mt-1.5 text-sm text-(--color-error)">
-                {{ 'portfolio.contact.nameRequired' | translate }}
-              </p>
-            }
-          </div>
+      <form #form="ngForm" (ngSubmit)="send(form)" novalidate class="flex flex-col gap-5">
+        <div>
+          <label for="contact-name" class="mb-1.5 block font-medium">
+            {{ 'portfolio.contact.name' | translate }}
+          </label>
+          <input
+            id="contact-name"
+            type="text"
+            name="name"
+            autocomplete="name"
+            maxlength="100"
+            required
+            pattern=".*\S.*"
+            #name="ngModel"
+            [ngModel]="contactName()"
+            (ngModelChange)="contactName.set($event)"
+            [attr.aria-invalid]="name.invalid && name.touched ? 'true' : null"
+            [attr.aria-describedby]="name.invalid && name.touched ? 'contact-name-error' : null"
+            [class]="field"
+          />
+          @if (name.invalid && name.touched) {
+            <p id="contact-name-error" class="mt-1.5 text-sm text-(--color-error)">
+              {{ 'portfolio.contact.nameRequired' | translate }}
+            </p>
+          }
+        </div>
 
-          <div>
-            <label for="contact-message" class="mb-1.5 block font-medium">
-              {{ 'portfolio.contact.message' | translate }}
-            </label>
-            <textarea
-              id="contact-message"
-              name="message"
-              rows="7"
-              required
-              #message="ngModel"
-              [ngModel]="contactMessage()"
-              (ngModelChange)="contactMessage.set($event)"
-              [attr.aria-invalid]="message.invalid && message.touched ? 'true' : null"
-              [attr.aria-describedby]="
-                message.invalid && message.touched ? 'contact-message-error' : null
-              "
-              [class]="field"
-            ></textarea>
-            @if (message.invalid && message.touched) {
-              <p id="contact-message-error" class="mt-1.5 text-sm text-(--color-error)">
-                {{ 'portfolio.contact.messageRequired' | translate }}
-              </p>
-            }
-          </div>
+        <div>
+          <label for="contact-email" class="mb-1.5 block font-medium">
+            {{ 'portfolio.contact.email' | translate }}
+          </label>
+          <input
+            id="contact-email"
+            type="email"
+            name="email"
+            autocomplete="email"
+            maxlength="254"
+            required
+            [pattern]="emailPattern"
+            #email="ngModel"
+            [ngModel]="contactEmail()"
+            (ngModelChange)="contactEmail.set($event)"
+            [attr.aria-invalid]="email.invalid && email.touched ? 'true' : null"
+            [attr.aria-describedby]="email.invalid && email.touched ? 'contact-email-error' : null"
+            [class]="field"
+          />
+          @if (email.invalid && email.touched) {
+            <p id="contact-email-error" class="mt-1.5 text-sm text-(--color-error)">
+              {{ 'portfolio.contact.emailRequired' | translate }}
+            </p>
+          }
+        </div>
 
-          <button type="submit" class="btn-primary self-start">
-            {{ 'portfolio.contact.openDraft' | translate }}
-          </button>
+        <div class="hidden" aria-hidden="true">
+          <label for="contact-website">Website</label>
+          <input
+            id="contact-website"
+            type="text"
+            name="website"
+            tabindex="-1"
+            autocomplete="off"
+            [ngModel]="website()"
+            (ngModelChange)="website.set($event)"
+          />
+        </div>
 
-          <div role="status">
-            @if (draftOpened()) {
-              <div
-                class="flex flex-col items-start gap-3 rounded-(--radius-md) border border-(--color-border-secondary) p-4"
+        <div>
+          <label for="contact-message" class="mb-1.5 block font-medium">
+            {{ 'portfolio.contact.message' | translate }}
+          </label>
+          <textarea
+            id="contact-message"
+            name="message"
+            rows="7"
+            maxlength="5000"
+            required
+            #message="ngModel"
+            [ngModel]="contactMessage()"
+            (ngModelChange)="contactMessage.set($event)"
+            [attr.aria-invalid]="message.invalid && message.touched ? 'true' : null"
+            [attr.aria-describedby]="
+              message.invalid && message.touched ? 'contact-message-error' : null
+            "
+            [class]="field"
+          ></textarea>
+          @if (message.invalid && message.touched) {
+            <p id="contact-message-error" class="mt-1.5 text-sm text-(--color-error)">
+              {{ 'portfolio.contact.messageRequired' | translate }}
+            </p>
+          }
+        </div>
+
+        <button
+          type="submit"
+          class="btn-primary self-start"
+          [disabled]="!ready()"
+          [attr.aria-disabled]="sending()"
+        >
+          {{ (sending() ? 'portfolio.contact.sending' : 'portfolio.contact.send') | translate }}
+        </button>
+
+        <div role="status">
+          @switch (result()) {
+            @case ('sent') {
+              <p
+                class="rounded-(--radius-md) border border-(--color-border-secondary) p-4 text-(--color-text-primary)"
               >
-                <p class="text-(--color-text-secondary)">
-                  {{ 'portfolio.contact.draftOpened' | translate: { email: email } }}
+                {{ 'portfolio.contact.sent' | translate: { email: contactEmail() } }}
+              </p>
+            }
+            @case ('limited') {
+              <ng-container *ngTemplateOutlet="notSent; context: { key: 'limited' }" />
+            }
+            @case ('failed') {
+              <ng-container *ngTemplateOutlet="notSent; context: { key: 'failed' }" />
+            }
+          }
+        </div>
+        <ng-template #notSent let-key="key">
+          <div
+            class="flex flex-col items-start gap-3 rounded-(--radius-md) border border-(--color-border-secondary) p-4"
+          >
+            <p class="text-(--color-text-secondary)">
+              {{ 'portfolio.contact.' + key | translate: { email: data.profile()?.email ?? '' } }}
+            </p>
+            <button type="button" class="btn-secondary" (click)="copy('message')">
+              <app-line-icon name="copy" />
+              {{ 'portfolio.contact.copyMessage' | translate }}
+            </button>
+            @if (copyResult(); as copied) {
+              @if (copied.target === 'message') {
+                <p class="text-sm text-(--color-text-secondary)">
+                  {{
+                    (copied.copied ? 'portfolio.contact.copied' : 'portfolio.contact.copyFailed')
+                      | translate
+                  }}
                 </p>
-                <button type="button" class="btn-secondary" (click)="copy('message')">
-                  <app-line-icon name="copy" />
-                  {{ 'portfolio.contact.copyMessage' | translate }}
-                </button>
-                @if (copyResult(); as result) {
-                  @if (result.target === 'message') {
-                    <p class="text-sm text-(--color-text-secondary)">
-                      {{
-                        (result.copied
-                          ? 'portfolio.contact.copied'
-                          : 'portfolio.contact.copyFailed'
-                        ) | translate
-                      }}
-                    </p>
-                  }
-                }
-              </div>
+              }
             }
           </div>
-        </form>
-      </section>
-    }
+        </ng-template>
+      </form>
+    </section>
   </div>
 </app-portfolio-page>

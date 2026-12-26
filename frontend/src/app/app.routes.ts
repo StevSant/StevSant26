@@ -225,6 +225,13 @@ const dashboardChildren: Routes = [
       ),
   },
   {
+    path: 'messages',
+    loadComponent: () =>
+      import('./features/dashboard/messages/message-list/message-list.component').then(
+        (m) => m.MessageListComponent,
+      ),
+  },
+  {
     path: 'analytics',
     loadComponent: () =>
       import('./features/dashboard/analytics/analytics.component').then(

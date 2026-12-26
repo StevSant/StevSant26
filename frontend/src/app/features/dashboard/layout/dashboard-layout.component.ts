@@ -67,6 +67,11 @@ export class DashboardLayoutComponent {
       icon: 'lightbulb',
     },
     {
+      path: 'messages',
+      labelKey: 'nav.messages',
+      icon: 'mail',
+    },
+    {
       path: 'analytics',
       labelKey: 'nav.analytics',
       icon: 'bar_chart',

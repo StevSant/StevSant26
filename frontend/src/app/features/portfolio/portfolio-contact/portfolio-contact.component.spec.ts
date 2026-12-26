@@ -1,19 +1,20 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PortfolioContactComponent } from './portfolio-contact.component';
 import { buildContactChannels } from './build-contact-channels.util';
 import { CvService } from '../services/cv.service';
 import { PortfolioDataService } from '../services/portfolio-data.service';
 import { Profile } from '@core/models';
+import { ContactMessageService } from '@core/services/contact-message.service';
 import { SeoService } from '@core/services/seo.service';
 import { TranslateService } from '@core/services/translate.service';
 
 describe('PortfolioContactComponent', () => {
-  const open = vi.fn();
+  const send = vi.fn();
 
   beforeEach(() => {
-    vi.stubGlobal('open', open.mockReset());
+    send.mockReset().mockResolvedValue('sent');
     TestBed.configureTestingModule({
       imports: [PortfolioContactComponent],
       providers: [
@@ -30,6 +31,7 @@ describe('PortfolioContactComponent', () => {
           provide: CvService,
           useValue: { preferred: signal(undefined), downloading: signal(false) },
         },
+        { provide: ContactMessageService, useValue: { send } },
         { provide: SeoService, useValue: { getSiteUrl: () => '' } },
         {
           provide: TranslateService,
@@ -39,33 +41,55 @@ describe('PortfolioContactComponent', () => {
     });
   });
 
-  afterEach(() => vi.unstubAllGlobals());
-
-  async function submit(name: string, message: string) {
+  async function submit(name: string, email: string, message: string) {
     const fixture = TestBed.createComponent(PortfolioContactComponent);
     fixture.componentInstance.contactName.set(name);
+    fixture.componentInstance.contactEmail.set(email);
     fixture.componentInstance.contactMessage.set(message);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
     fixture.detectChanges();
     return fixture;
   }
 
-  it('hands the message to the email app and says it is not sent yet', async () => {
-    const fixture = await submit('Ana', 'Hello & welcome');
+  it('sends the message, confirms it and clears the text', async () => {
+    const fixture = await submit('Ana', 'ana@example.com', 'Hello');
 
-    expect(open).toHaveBeenCalledOnce();
-    expect(open.mock.calls[0][0]).toContain('mailto:owner@example.com?subject=');
-    expect(open.mock.calls[0][0]).toContain('body=Hello%20%26%20welcome');
-    expect(fixture.nativeElement.textContent).toContain('portfolio.contact.draftOpened');
+    expect(send).toHaveBeenCalledExactlyOnceWith({
+      name: 'Ana',
+      email: 'ana@example.com',
+      message: 'Hello',
+      website: '',
+    });
+    expect(fixture.nativeElement.textContent).toContain('portfolio.contact.sent');
+    expect(fixture.componentInstance.contactMessage()).toBe('');
+    expect(fixture.nativeElement.textContent).not.toContain('portfolio.contact.messageRequired');
   });
 
-  it('shows what is missing instead of opening an empty email', async () => {
-    const fixture = await submit('', '');
+  it('keeps the message and offers to copy it when sending fails', async () => {
+    send.mockResolvedValue('failed');
+    const fixture = await submit('Ana', 'ana@example.com', 'Hello');
 
-    expect(open).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('portfolio.contact.failed');
+    expect(fixture.nativeElement.textContent).toContain('portfolio.contact.copyMessage');
+    expect(fixture.componentInstance.contactMessage()).toBe('Hello');
+  });
+
+  it('explains the hourly limit', async () => {
+    send.mockResolvedValue('limited');
+    const fixture = await submit('Ana', 'ana@example.com', 'Hello');
+
+    expect(fixture.nativeElement.textContent).toContain('portfolio.contact.limited');
+  });
+
+  it('shows what is missing instead of sending', async () => {
+    const fixture = await submit('', 'ana@example', '');
+
+    expect(send).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('portfolio.contact.nameRequired');
+    expect(fixture.nativeElement.textContent).toContain('portfolio.contact.emailRequired');
     expect(fixture.nativeElement.textContent).toContain('portfolio.contact.messageRequired');
   });
 });

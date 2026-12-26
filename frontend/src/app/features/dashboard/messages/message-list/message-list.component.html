@@ -1,0 +1,70 @@
+<div class="space-y-8">
+  <div>
+    <h1 class="text-2xl font-bold text-(--color-text-primary)">
+      {{ 'messages.title' | translate }}
+    </h1>
+    <p class="mt-1 text-(--color-text-muted)">{{ 'messages.subtitle' | translate }}</p>
+  </div>
+
+  @if (loading()) {
+    <app-dashboard-list-skeleton />
+  } @else if (error()) {
+    <app-dashboard-list-error (retry)="load()" />
+  } @else if (messages().length === 0) {
+    <div class="rounded-xl bg-(--color-bg-secondary) p-16 text-center">
+      <mat-icon class="mx-auto text-[56px] text-(--color-text-disabled) opacity-40">mail</mat-icon>
+      <h2 class="mt-4 text-lg font-medium text-(--color-text-primary)">
+        {{ 'messages.empty' | translate }}
+      </h2>
+      <p class="mt-2 text-(--color-text-muted)">{{ 'messages.emptyHint' | translate }}</p>
+    </div>
+  } @else {
+    <ul class="space-y-3">
+      @for (message of messages(); track message.id) {
+        <li class="rounded-xl border border-(--color-border-primary) bg-(--color-bg-secondary) p-5">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h2 class="min-w-0 font-semibold break-words text-(--color-text-primary)">
+              {{ message.sender_name }}
+            </h2>
+            <time class="text-sm text-(--color-text-muted)" [attr.datetime]="message.created_at">
+              {{ message.created_at | date: 'yyyy-MM-dd HH:mm' }}
+            </time>
+          </div>
+          <p class="text-sm break-all text-(--color-text-secondary)">{{ message.sender_email }}</p>
+          <p class="mt-3 break-words whitespace-pre-line text-(--color-text-primary)">
+            {{ message.message }}
+          </p>
+          <div class="mt-4 flex flex-wrap items-center gap-3">
+            <a class="btn-secondary" [href]="'mailto:' + message.sender_email">
+              <mat-icon class="text-[20px]">reply</mat-icon>
+              {{ 'messages.reply' | translate }}
+            </a>
+            <button type="button" class="btn-secondary" (click)="confirmDelete(message)">
+              <mat-icon class="text-[20px]">delete</mat-icon>
+              {{ 'messages.delete' | translate }}
+            </button>
+            @if (!message.notified_at) {
+              <span class="text-sm text-(--color-text-muted)">
+                {{ 'messages.notEmailed' | translate }}
+              </span>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+    <app-pagination
+      [totalItems]="total()"
+      [currentPage]="currentPage()"
+      [pageSize]="pageSize"
+      (pageChange)="goToPage($event)"
+    />
+  }
+
+  <app-confirm-dialog
+    #confirmDialog
+    [title]="'messages.deleteConfirm.title' | translate"
+    [message]="'messages.deleteConfirm.message' | translate"
+    [confirmText]="'common.delete' | translate"
+    (confirmed)="deleteMessage()"
+  />
+</div>

@@ -62,7 +62,8 @@
     "educations": "Education & Training",
     "competitions": "Competitions",
     "events": "Events",
-    "analytics": "Analytics"
+    "analytics": "Analytics",
+    "messages": "Messages"
   },
   "preview": {
     "title": "Profile Preview",
@@ -639,21 +640,22 @@
       "namePlaceholder": "Your name",
       "emailPlaceholder": "your@email.com",
       "messagePlaceholder": "Write your message here...",
-      "send": "Send Message",
-      "sent": "Message prepared! Your email client will open.",
+      "send": "Send message",
+      "sent": "Message sent. I'll reply to {{email}}.",
       "orFindMe": "Or find me on",
       "direct": "Direct contact",
       "copyEmail": "Copy email",
       "copied": "Copied.",
       "copyFailed": "Your browser blocked copying. Select the text and copy it instead.",
       "writeTitle": "Write a message",
-      "howItWorks": "This prepares an email in your own email app. Nothing is sent from this page.",
+      "howItWorks": "It reaches me by email, and I reply to the address you give here.",
       "nameRequired": "Enter your name.",
       "messageRequired": "Write a message.",
-      "openDraft": "Open in my email app",
-      "draftOpened": "Your email app should have opened with the message ready to send. If it did not, copy the message and send it to {{email}}.",
       "copyMessage": "Copy message",
-      "subject": "Message from {{name}}"
+      "sending": "Sending...",
+      "emailRequired": "Enter a valid email address, so I can reply.",
+      "limited": "Too many messages were sent in the last hour. Try again later, or email me at {{email}}.",
+      "failed": "The message wasn't sent. Try again, or copy it and email me at {{email}}."
     },
     "notFound": {
       "title": "Page not found",
@@ -1173,5 +1175,18 @@
     "previous": "Previous page",
     "next": "Next page",
     "page": "Page"
+  },
+  "messages": {
+    "title": "Messages",
+    "subtitle": "Sent from the contact form",
+    "empty": "No messages yet",
+    "emptyHint": "Messages from the contact form will appear here.",
+    "reply": "Reply",
+    "notEmailed": "Not emailed to you",
+    "delete": "Delete message",
+    "deleteConfirm": {
+      "title": "Delete message",
+      "message": "This can't be undone."
+    }
   }
 }

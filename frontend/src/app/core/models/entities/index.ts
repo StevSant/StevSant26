@@ -13,3 +13,4 @@ export * from './document.model';
 export * from './content-section.model';
 export * from './analytics.model';
 export * from './admin-dashboard-visit.model';
+export * from './contact-message.model';

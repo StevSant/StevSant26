@@ -39,3 +39,9 @@ CREATE OR REPLACE TRIGGER on_cv_downloaded
   AFTER INSERT ON public.cv_download
   FOR EACH ROW
   EXECUTE FUNCTION public.notify_analytics_alert();
+
+-- Trigger: contact form message (contact_message INSERT)
+CREATE OR REPLACE TRIGGER on_contact_message
+  AFTER INSERT ON public.contact_message
+  FOR EACH ROW
+  EXECUTE FUNCTION public.notify_analytics_alert();

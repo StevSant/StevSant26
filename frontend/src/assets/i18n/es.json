@@ -62,7 +62,8 @@
     "educations": "Formación y Capacitación",
     "competitions": "Competencias",
     "events": "Eventos",
-    "analytics": "Analíticas"
+    "analytics": "Analíticas",
+    "messages": "Mensajes"
   },
   "preview": {
     "title": "Vista Previa del Perfil",
@@ -637,21 +638,22 @@
       "namePlaceholder": "Tu nombre",
       "emailPlaceholder": "tu@correo.com",
       "messagePlaceholder": "Escribe tu mensaje aquí...",
-      "send": "Enviar Mensaje",
-      "sent": "¡Mensaje preparado! Se abrirá tu cliente de correo.",
+      "send": "Enviar mensaje",
+      "sent": "Mensaje enviado. Te responderé a {{email}}.",
       "orFindMe": "O encuéntrame en",
       "direct": "Contacto directo",
       "copyEmail": "Copiar correo",
       "copied": "Copiado.",
       "copyFailed": "Tu navegador bloqueó la copia. Selecciona el texto y cópialo a mano.",
       "writeTitle": "Escribe un mensaje",
-      "howItWorks": "Esto prepara un correo en tu propia aplicación de correo. Nada se envía desde esta página.",
+      "howItWorks": "Me llega por correo y te respondo a la dirección que indiques aquí.",
       "nameRequired": "Escribe tu nombre.",
       "messageRequired": "Escribe un mensaje.",
-      "openDraft": "Abrir en mi correo",
-      "draftOpened": "Tu aplicación de correo debería haberse abierto con el mensaje listo para enviar. Si no se abrió, copia el mensaje y envíalo a {{email}}.",
       "copyMessage": "Copiar mensaje",
-      "subject": "Mensaje de {{name}}"
+      "sending": "Enviando...",
+      "emailRequired": "Escribe un correo válido para poder responderte.",
+      "limited": "Se enviaron demasiados mensajes en la última hora. Inténtalo más tarde o escríbeme a {{email}}.",
+      "failed": "El mensaje no se envió. Inténtalo de nuevo, o cópialo y escríbeme a {{email}}."
     },
     "notFound": {
       "title": "Página no encontrada",
@@ -1171,5 +1173,18 @@
     "previous": "Página anterior",
     "next": "Página siguiente",
     "page": "Página"
+  },
+  "messages": {
+    "title": "Mensajes",
+    "subtitle": "Enviados desde el formulario de contacto",
+    "empty": "Todavía no hay mensajes",
+    "emptyHint": "Los mensajes del formulario de contacto aparecerán aquí.",
+    "reply": "Responder",
+    "notEmailed": "No se te envió por correo",
+    "delete": "Eliminar mensaje",
+    "deleteConfirm": {
+      "title": "Eliminar mensaje",
+      "message": "Esta acción no se puede deshacer."
+    }
   }
 }
