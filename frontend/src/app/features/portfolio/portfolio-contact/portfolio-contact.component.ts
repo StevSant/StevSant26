@@ -1,8 +1,21 @@
-import { Component, DOCUMENT, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  DOCUMENT,
+  computed,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule, NgForm } from '@angular/forms';
 import { PortfolioDataService } from '../services/portfolio-data.service';
 import { CvService } from '../services/cv.service';
 import { whenDataReady } from '../services/when-data-ready.util';
+import {
+  ContactMessageResult,
+  ContactMessageService,
+} from '@core/services/contact-message.service';
 import { SeoService } from '@core/services/seo.service';
 import { TranslateService } from '@core/services/translate.service';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
@@ -14,15 +27,13 @@ import { buildContactChannels } from './build-contact-channels.util';
 
 type CopyTarget = 'email' | 'message';
 
-/**
- * Ways to reach the owner. The form only prepares an email: the site has no mail backend, so the
- * visitor's own email app sends it, and the page says so rather than claiming a message was sent.
- */
+/** Ways to reach the owner, and a form that sends a message from the page. */
 @Component({
   selector: 'app-portfolio-contact',
   standalone: true,
   imports: [
     FormsModule,
+    NgTemplateOutlet,
     TranslatePipe,
     PortfolioPageComponent,
     LineIconComponent,
@@ -36,34 +47,48 @@ export class PortfolioContactComponent implements OnInit {
   private document = inject(DOCUMENT);
   private seoService = inject(SeoService);
   private translateService = inject(TranslateService);
+  private contactMessages = inject(ContactMessageService);
 
   contactName = signal('');
+  contactEmail = signal('');
   contactMessage = signal('');
+  /** Hidden field that only bots fill in. */
+  website = signal('');
 
-  /** The draft was handed to the visitor's email app. Whether they sent it is unknown. */
-  draftOpened = signal(false);
+  /** Same rule as the database check on contact_message.sender_email. */
+  protected readonly emailPattern = '[^@\\s?&%=,;:<>"]+@[^@\\s?&%=,;:<>"]+\\.[^@\\s?&%=,;:<>"]+';
+
+  /** Before hydration a submit would reload the page with the message in the URL. */
+  ready = signal(false);
+  sending = signal(false);
+  result = signal<ContactMessageResult | null>(null);
   copyResult = signal<{ target: CopyTarget; copied: boolean } | null>(null);
 
   channels = computed(() => buildContactChannels(this.data.profile()));
 
-  openDraft(form: NgForm): void {
-    const email = this.data.profile()?.email;
-    if (!email) return;
+  async send(form: NgForm): Promise<void> {
+    if (this.sending()) return;
     if (form.invalid) {
       form.control.markAllAsTouched();
       this.document.querySelector<HTMLElement>('form .ng-invalid')?.focus();
       return;
     }
 
-    const subject = encodeURIComponent(
-      this.translateService.instant('portfolio.contact.subject', {
-        name: this.contactName().trim(),
-      }),
-    );
-    const body = encodeURIComponent(this.contactMessage().trim());
-    window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_self');
     this.copyResult.set(null);
-    this.draftOpened.set(true);
+    this.result.set(null);
+    this.sending.set(true);
+    const result = await this.contactMessages.send({
+      name: this.contactName(),
+      email: this.contactEmail(),
+      message: this.contactMessage(),
+      website: this.website(),
+    });
+    this.sending.set(false);
+    this.result.set(result);
+    if (result === 'sent') {
+      this.contactMessage.set('');
+      form.controls['message'].reset('');
+    }
   }
 
   async copy(target: CopyTarget): Promise<void> {
@@ -73,6 +98,7 @@ export class PortfolioContactComponent implements OnInit {
   }
 
   constructor() {
+    afterNextRender(() => this.ready.set(true));
     whenDataReady(this.data, () => this.updateSeo());
   }
 

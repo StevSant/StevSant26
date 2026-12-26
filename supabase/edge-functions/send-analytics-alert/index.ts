@@ -4,6 +4,8 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')!;
 const ALERT_EMAIL = Deno.env.get('ALERT_EMAIL') || 'bryanmenoscal2005@gmail.com';
 const FROM_EMAIL = 'StevSant Analytics <onboarding@resend.dev>';
+/** Messages above this stay in the dashboard, marked as not emailed. */
+const MAX_CONTACT_EMAILS_PER_HOUR = 20;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
@@ -17,6 +19,15 @@ interface WebhookPayload {
 interface EmailContent {
   subject: string;
   html: string;
+  replyTo?: string;
+}
+
+interface ContactMessage {
+  id: number;
+  sender_name: string;
+  sender_email: string;
+  message: string;
+  created_at: string;
 }
 
 interface PageView {
@@ -43,6 +54,14 @@ function formatTime(isoDate: string): string {
   } catch {
     return isoDate;
   }
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function row(label: string, value: string): string {
@@ -172,6 +191,56 @@ function buildCvDownloadEmail(record: Record<string, unknown>): EmailContent {
   };
 }
 
+function buildContactEmail(contact: ContactMessage): EmailContent {
+  const rows = [
+    row('Name', escapeHtml(contact.sender_name)),
+    divider(),
+    row('Email', escapeHtml(contact.sender_email)),
+    divider(),
+    row('Message', escapeHtml(contact.message).replace(/\n/g, '<br>')),
+    divider(),
+    row('Time', formatTime(contact.created_at)),
+  ].join('');
+
+  return {
+    subject: `Portfolio message from ${contact.sender_name.replace(/\s+/g, ' ')}`,
+    html: emailShell('&#9993;', 'Contact', rows),
+    replyTo: contact.sender_email,
+  };
+}
+
+// ── Contact messages ─────────────────────────────────────
+
+/**
+ * This endpoint is public, so only the id is taken from the request and the message is read from
+ * the database. Marking it as notified first means each message is emailed once.
+ */
+async function claimContactMessage(id: unknown): Promise<ContactMessage | null> {
+  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  const { count, error: countError } = await supabase
+    .from('contact_message')
+    .select('id', { count: 'exact', head: true })
+    .gt('notified_at', new Date(Date.now() - 60 * 60 * 1000).toISOString());
+  if (countError) throw countError;
+  if ((count ?? 0) >= MAX_CONTACT_EMAILS_PER_HOUR) return null;
+
+  const { data, error } = await supabase
+    .from('contact_message')
+    .update({ notified_at: new Date().toISOString() })
+    .eq('id', Number(id))
+    .is('notified_at', null)
+    .select('id, sender_name, sender_email, message, created_at')
+    .maybeSingle();
+  if (error) throw error;
+  return data as ContactMessage | null;
+}
+
+/** The dashboard shows messages without a notification date as not emailed. */
+async function releaseContactMessage(id: number): Promise<void> {
+  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  await supabase.from('contact_message').update({ notified_at: null }).eq('id', id);
+}
+
 // ── Fetch page views ─────────────────────────────────────
 
 async function fetchPageViews(sessionId: string): Promise<PageView[]> {
@@ -195,6 +264,7 @@ Deno.serve(async (req: Request) => {
     const payload: WebhookPayload = await req.json();
 
     let email: EmailContent | null = null;
+    let contact: ContactMessage | null = null;
 
     if (payload.table === 'visitor_session' && payload.type === 'UPDATE') {
       const isNowRecruiter = payload.record.is_potential_recruiter === true;
@@ -207,6 +277,11 @@ Deno.serve(async (req: Request) => {
 
     if (payload.table === 'cv_download' && payload.type === 'INSERT') {
       email = buildCvDownloadEmail(payload.record);
+    }
+
+    if (payload.table === 'contact_message' && payload.type === 'INSERT') {
+      contact = await claimContactMessage(payload.record.id);
+      if (contact) email = buildContactEmail(contact);
     }
 
     if (!email) {
@@ -226,12 +301,18 @@ Deno.serve(async (req: Request) => {
         to: [ALERT_EMAIL],
         subject: email.subject,
         html: email.html,
+        ...(email.replyTo ? { reply_to: email.replyTo } : {}),
       }),
+    }).catch(async (error) => {
+      if (contact) await releaseContactMessage(contact.id);
+      throw error;
     });
 
+    if (!res.ok && contact) await releaseContactMessage(contact.id);
     const data = await res.json();
 
-    return new Response(JSON.stringify({ sent: true, data }), {
+    return new Response(JSON.stringify({ sent: res.ok, data }), {
+      status: res.ok ? 200 : 502,
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (error) {
