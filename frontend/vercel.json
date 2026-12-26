@@ -1,4 +1,6 @@
 {
+  "framework": null,
+  "outputDirectory": "dist/stevsant26/browser",
   "buildCommand": "npm run build",
   "images": {
     "sizes": [128, 256, 384, 640, 960, 1280, 1920],
