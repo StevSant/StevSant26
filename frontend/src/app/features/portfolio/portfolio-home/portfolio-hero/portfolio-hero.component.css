@@ -17,8 +17,9 @@
 
 /* Sized so that the surnames fill the column. */
 .hero__name {
-  font-size: min(15.5cqi, 8.5rem);
-  line-height: 0.9;
+  font-size: min(11.8cqi, 5.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
 }
 
 @media (min-width: 40rem) {

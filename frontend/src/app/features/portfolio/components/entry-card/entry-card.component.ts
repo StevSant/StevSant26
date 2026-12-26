@@ -38,7 +38,7 @@ export class EntryCardComponent {
   priority = input(false);
 
   protected titleClass = computed(() => {
-    if (this.variant() === 'lead') return 'poster text-5xl sm:text-6xl';
-    return this.variant() === 'compact' ? 'poster text-2xl' : 'poster text-4xl';
+    if (this.variant() === 'lead') return 'title text-3xl sm:text-4xl';
+    return this.variant() === 'compact' ? 'title text-lg' : 'title text-2xl';
   });
 }

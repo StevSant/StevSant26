@@ -9,16 +9,16 @@
             <h3 class="mb-4 font-semibold text-(--color-text-primary)">
               {{ 'portfolio.home.usedAt' | translate: { company: company() } }}
             </h3>
-            <ul class="flex flex-wrap gap-x-7 gap-y-3 text-3xl sm:text-5xl">
+            <ul class="flex flex-wrap gap-x-6 gap-y-4 text-lg sm:text-xl">
               @for (skill of workSkills(); track skill.id) {
                 <li
-                  class="poster inline-flex items-center gap-2.5"
+                  class="inline-flex items-center gap-2.5 font-medium"
                   appTrackInterest
                   [trackType]="'skill'"
                   [trackKey]="'' + skill.id"
                   [trackLabel]="skill.name"
                 >
-                  <app-skill-icon class="size-[0.7em]" [name]="skill.name" />
+                  <app-skill-icon class="size-6" [name]="skill.name" />
                   {{ skill.name }}
                 </li>
               }

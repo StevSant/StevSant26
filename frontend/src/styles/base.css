@@ -294,7 +294,6 @@ mat-icon.mat-icon {
   /* Typography */
   --font-body: 'Instrument Sans', 'Instrument Sans Fallback', system-ui, sans-serif;
   --font-display: 'Instrument Sans', 'Instrument Sans Fallback', system-ui, sans-serif;
-  --font-poster: 'Special Gothic Condensed One', 'Special Gothic Fallback', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
   --default-font-family: var(--font-body);
   --default-mono-font-family: var(--font-mono);

@@ -72,12 +72,3 @@
     --page-band-offset: 4rem;
   }
 }
-
-/* Tall condensed face, for names, titles and short statements only. */
-.poster {
-  font-family: var(--font-poster);
-  font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: 0;
-  text-wrap: balance;
-}

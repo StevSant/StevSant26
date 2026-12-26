@@ -31,7 +31,7 @@
               summary;
               context: {
                 project: leadProject,
-                titleClass: 'text-5xl sm:text-6xl',
+                titleClass: 'text-3xl sm:text-4xl',
                 clamp: 'line-clamp-5',
               }
             "
@@ -68,7 +68,7 @@
                     summary;
                     context: {
                       project,
-                      titleClass: 'text-4xl sm:text-[2.75rem]',
+                      titleClass: 'text-2xl sm:text-[1.75rem]',
                       clamp: 'line-clamp-3',
                     }
                   "
@@ -108,7 +108,7 @@
       <app-line-icon name="trophy" />{{ project.award }}
     </p>
   }
-  <h3 class="poster text-(--color-text-primary) text-balance" [class]="titleClass">
+  <h3 class="title text-(--color-text-primary) text-balance" [class]="titleClass">
     <!-- The link covers the whole article; the demo link sits above it. -->
     <a
       [routerLink]="['projects', project.id]"
