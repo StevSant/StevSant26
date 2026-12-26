@@ -141,14 +141,26 @@ describe('PortfolioProjectsComponent', () => {
     expect(component.selectedSkill()).toBe('CSS');
   });
 
-  it('shows seven projects on one page instead of leaving one alone on the second', () => {
-    mockDataService.projects.set([1, 2, 3, 4, 5, 6, 7].map((id) => ({ id, translations: [] })));
+  const projectsWithIds = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ id: index + 1, translations: [] }));
+
+  it('shows eight projects on one page, the first three large', () => {
+    mockDataService.projects.set(projectsWithIds(8));
     const component = TestBed.createComponent(PortfolioProjectsComponent).componentInstance;
 
     expect(component.totalPages()).toBe(1);
     expect(component.leadProject()?.id).toBe(1);
     expect(component.featureProjects().map((p) => p.id)).toEqual([2, 3]);
-    expect(component.listedProjects().map((p) => p.id)).toEqual([4, 5, 6, 7]);
+    expect(component.listedProjects().map((p) => p.id)).toEqual([4, 5, 6, 7, 8]);
+  });
+
+  it('starts a second page only when it would hold more than one project', () => {
+    mockDataService.projects.set(projectsWithIds(12));
+    const component = TestBed.createComponent(PortfolioProjectsComponent).componentInstance;
+    expect(component.totalPages()).toBe(1);
+
+    mockDataService.projects.set(projectsWithIds(13));
+    expect(component.totalPages()).toBe(2);
   });
 
   it('shows a filtered list as plain rows, without a lead project', () => {

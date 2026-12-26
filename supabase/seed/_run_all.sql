@@ -27,6 +27,7 @@
 \ir proyects/hiresense/projects.sql
 \ir proyects/midas/projects.sql
 \ir proyects/pulso/projects.sql
+\ir proyects/cuadra/projects.sql
 
 -- ─── 5. Skill Usages (depend on projects + skill + language)─
 \ir experiences/skill_usages.sql
@@ -37,6 +38,7 @@
 \ir proyects/hiresense/skill_usages.sql
 \ir proyects/midas/skill_usages.sql
 \ir proyects/pulso/skill_usages.sql
+\ir proyects/cuadra/skill_usages.sql
 
 -- ─── 6. Content Sections (depend on projects + language) ────
 \ir experiences/content_sections.sql
@@ -47,3 +49,4 @@
 \ir proyects/hiresense/content_sections.sql
 \ir proyects/midas/content_sections.sql
 \ir proyects/pulso/content_sections.sql
+\ir proyects/cuadra/content_sections.sql

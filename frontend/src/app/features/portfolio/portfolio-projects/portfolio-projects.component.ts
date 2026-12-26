@@ -52,7 +52,8 @@ export class PortfolioProjectsComponent implements OnInit {
   private grid = viewChild<ElementRef<HTMLElement>>('grid');
   private pageState = urlPageState();
 
-  readonly pageSize = 6;
+  /** One lead project, two features and four rows of two. */
+  readonly pageSize = 11;
   readonly minLastPage = 2;
 
   totalPages = computed(() =>
