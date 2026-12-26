@@ -1,32 +1,35 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Component, inject, OnInit, computed } from '@angular/core';
 import { PortfolioDataService } from '../services/portfolio-data.service';
+import { OUTCOME_SECTION_KEYS } from '../services/outcome-section-keys.const';
+import { whenDataReady } from '../services/when-data-ready.util';
 import { SeoService } from '@core/services/seo.service';
 import { TranslateService } from '@core/services/translate.service';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
-import {
-  PortfolioFilterComponent,
-  FilterOption,
-} from '@shared/components/portfolio-filter/portfolio-filter.component';
-import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
+import { PortfolioPageComponent } from '../components/portfolio-page/portfolio-page.component';
+import { SectionHeadingComponent } from '@shared/components/section-heading/section-heading.component';
+import { EmptyStateComponent } from '../components/empty-state/empty-state.component';
+import { NextStepsComponent } from '../components/next-steps/next-steps.component';
+import { SkillTagsComponent } from '../components/skill-tags/skill-tags.component';
+import { TimelineEntryComponent } from '../components/timeline-entry/timeline-entry.component';
+import { extractBoldLeads, groupExperiencesByCompany, portfolioLink } from '../utils';
 import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
-import { Experience } from '@core/models';
-import { parseLocalDate } from '@shared/utils/parse-local-date.util';
-import { MatIcon } from '@angular/material/icon';
+import { ImgFallbackDirective } from '@shared/directives/img-fallback.directive';
 import { PortfolioTimelineSkeletonComponent } from '@shared/components/portfolio-timeline-skeleton/portfolio-timeline-skeleton.component';
+import { Experience } from '@core/models';
 
 @Component({
   selector: 'app-portfolio-experience',
   standalone: true,
   imports: [
-    CommonModule,
-    RouterModule,
     TranslatePipe,
-    PortfolioFilterComponent,
-    ScrollRevealDirective,
+    PortfolioPageComponent,
+    SectionHeadingComponent,
+    EmptyStateComponent,
+    NextStepsComponent,
+    SkillTagsComponent,
+    TimelineEntryComponent,
     TrackInterestDirective,
-    MatIcon,
+    ImgFallbackDirective,
     PortfolioTimelineSkeletonComponent,
   ],
   templateUrl: './portfolio-experience.component.html',
@@ -36,79 +39,30 @@ export class PortfolioExperienceComponent implements OnInit {
   private seoService = inject(SeoService);
   private translateService = inject(TranslateService);
 
-  searchText = signal('');
-  selectedCompany = signal('');
+  /** Newest first, so the current job is the first thing read. */
+  companies = computed(() => groupExperiencesByCompany(this.data.experiences()));
 
-  companyFilterOptions = computed<FilterOption[]>(() => {
-    return this.data.getAllCompanies().map((c) => ({ label: c, value: c }));
-  });
-
-  filteredExperiences = computed(() => {
-    let experiences = this.data.experiences();
-    const search = this.searchText().toLowerCase();
-    const company = this.selectedCompany();
-
-    if (search) {
-      experiences = experiences.filter((e) => {
-        const role = this.data.getEntityTranslation(e, 'role').toLowerCase();
-        const desc = this.data.getEntityTranslation(e, 'description').toLowerCase();
-        const comp = e.company.toLowerCase();
-        return role.includes(search) || desc.includes(search) || comp.includes(search);
-      });
-    }
-
-    if (company) {
-      experiences = experiences.filter((e) => e.company === company);
-    }
-
-    // Sort by start_date ascending (oldest first), ongoing experiences at the end
-    return [...experiences].sort((a, b) => {
-      const aStart = a.start_date ? new Date(a.start_date).getTime() : 0;
-      const bStart = b.start_date ? new Date(b.start_date).getTime() : 0;
-      return aStart - bStart;
-    });
-  });
-
-  isOngoing(exp: Experience): boolean {
-    return !exp.end_date;
+  detailLink(role: Experience): (string | number)[] {
+    return portfolioLink('experience', role.id);
   }
 
-  formatMonth(dateStr: string | null): string {
-    if (!dateStr) return '';
-    const date = parseLocalDate(dateStr);
-    return date.toLocaleDateString(this.data.currentLang() === 'es' ? 'es-ES' : 'en-US', {
-      month: 'short',
-      year: 'numeric',
-    });
+  /** Titles of the results written up on the role's page. */
+  highlights(role: Experience): string[] {
+    return this.data
+      .getContentSections('experience', role.id)
+      .filter((section) => OUTCOME_SECTION_KEYS.includes(section.section_key ?? ''))
+      .flatMap((section) => extractBoldLeads(this.data.getSectionBody(section)));
   }
 
-  getDuration(exp: Experience): string {
-    return this.data.formatDuration(exp.start_date, exp.end_date);
+  constructor() {
+    whenDataReady(this.data, () => this.updateSeo());
   }
 
-  getTooltip(exp: Experience): string {
-    const role = this.data.getEntityTranslation(exp, 'role');
-    const company = exp.company;
-    const duration = this.getDuration(exp);
-    const start = this.formatMonth(exp.start_date);
-    const end = this.isOngoing(exp)
-      ? this.data.currentLang() === 'es'
-        ? 'Presente'
-        : 'Present'
-      : this.formatMonth(exp.end_date);
-    return `${role} — ${company}\n${start} → ${end}${duration ? ' (' + duration + ')' : ''}`;
+  ngOnInit(): Promise<void> {
+    return this.data.initialize();
   }
 
-  onSearchChange(text: string): void {
-    this.searchText.set(text);
-  }
-
-  onCompanyFilterChange(company: string): void {
-    this.selectedCompany.set(company);
-  }
-
-  async ngOnInit(): Promise<void> {
-    await this.data.initialize();
+  private updateSeo(): void {
     const siteUrl = this.seoService.getSiteUrl();
     const locale = this.translateService.currentLang() === 'es' ? 'es_ES' : 'en_US';
     this.seoService.updateMeta({

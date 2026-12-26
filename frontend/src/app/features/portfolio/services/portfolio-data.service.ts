@@ -1,5 +1,14 @@
-import { Injectable, signal, computed, inject, PLATFORM_ID } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import {
+  ApplicationRef,
+  Injectable,
+  PLATFORM_ID,
+  TransferState,
+  computed,
+  inject,
+  makeStateKey,
+  signal,
+} from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { LanguageService } from '@core/services/language.service';
 import {
   Profile,
@@ -18,9 +27,13 @@ import {
   SourceType,
   getTranslation,
 } from '@core/models';
-import { CrudService, TranslationDataService } from '@core/services';
 import { parseLocalDate } from '@shared/utils/parse-local-date.util';
 import { countMonthsBetween } from '@shared/utils/count-months-between.util';
+import { EMPTY_PORTFOLIO_DATASET } from './empty-portfolio-dataset.const';
+import { PortfolioDatasetLoader } from './portfolio-dataset-loader.service';
+import { PortfolioDataset } from './portfolio-dataset.model';
+import { pruneDatasetForPath } from './prune-dataset-for-path.util';
+import { reconcileRows } from './reconcile-rows.util';
 
 export interface SkillWithLevel extends Skill {
   calculatedLevel: number;
@@ -28,210 +41,183 @@ export interface SkillWithLevel extends Skill {
 }
 
 export interface SkillCategoryWithSkills extends SkillCategory {
+  code?: string;
   skills: SkillWithLevel[];
 }
 
+const DATASET_STATE_KEY = makeStateKey<PortfolioDataset>('portfolio-dataset');
+
 @Injectable({ providedIn: 'root' })
 export class PortfolioDataService {
-  private crudService = inject(CrudService);
-  private translationDataService = inject(TranslationDataService);
+  private loader = inject(PortfolioDatasetLoader);
   private languageService = inject(LanguageService);
-  private platformId = inject(PLATFORM_ID);
+  private transferState = inject(TransferState);
+  private appRef = inject(ApplicationRef);
+  private document = inject(DOCUMENT);
+  private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
-  private initialized = false;
   private initializing?: Promise<void>;
+  private dataset = signal<PortfolioDataset>(EMPTY_PORTFOLIO_DATASET);
 
   loading = signal(true);
-  profile = signal<Profile | null>(null);
-  avatarUrl = signal<string | null>(null);
-  bannerUrl = signal<string | null>(null);
-  /** Only parent/standalone projects (parent_project_id === null) */
-  projects = signal<Project[]>([]);
-  /** All projects including sub-projects */
-  private allProjects = signal<Project[]>([]);
-  experiences = signal<Experience[]>([]);
-  educations = signal<Education[]>([]);
-  competitions = signal<Competition[]>([]);
-  events = signal<Event[]>([]);
-  skillCategories = signal<SkillCategoryWithSkills[]>([]);
-  cvDocuments = signal<Document[]>([]);
+  /**
+   * False while only the prerendered snapshot is available: content created after the last deploy
+   * and other pages' content sections are still missing until the live data arrives.
+   */
+  isComplete = signal(false);
+  /** The browser had no prerendered data to fall back on and some tables never loaded. */
+  hasLoadFailed = signal(false);
 
-  /** Map: "sourceType:sourceId" → first image */
-  private imageMap = new Map<string, Image>();
-  /** Map: "sourceType:sourceId" → ALL images for that entity */
-  private allImagesMap = new Map<string, Image[]>();
+  profile = computed<Profile | null>(() => this.dataset().profiles[0] ?? null);
+  avatarUrl = computed(() => this.firstImageUrlOfType('profile'));
+  bannerUrl = computed(() => this.firstImageUrlOfType('profile_banner'));
+  /** All projects including sub-projects */
+  private allProjects = computed(() => this.dataset().projects);
+  /** Only parent/standalone projects (parent_project_id === null) */
+  projects = computed(() => this.allProjects().filter((p) => p.parent_project_id == null));
+  experiences = computed(() => this.dataset().experiences);
+  educations = computed(() => this.dataset().educations);
+  competitions = computed(() => this.dataset().competitions);
+  events = computed(() => this.dataset().events);
+  private images = computed(() => this.dataset().images);
+  private documents = computed(() => this.dataset().documents);
+  private contentSections = computed(() => this.dataset().contentSections);
+  private skills = computed(() => this.dataset().skills);
+  private skillUsages = computed(() => this.dataset().skillUsages);
+  skillCategories = computed(() => this.buildSkillCategories());
+  cvDocuments = computed(() =>
+    this.documents().filter((d) => (d.source_type as string) === 'profile'),
+  );
+
+  /** Map: "sourceType:sourceId" → ALL images for that entity, lowest position first */
+  private allImagesMap = computed(() =>
+    this.groupByEntity(this.images(), (img) => [img.source_type, img.source_id]),
+  );
   /** Map: "sourceType:sourceId" → skill usages with skill data */
-  private skillUsageMap = new Map<string, SkillUsage[]>();
+  private skillUsageMap = computed(() => {
+    const skillById = new Map(this.skills().map((skill) => [skill.id, skill]));
+    const usages = this.skillUsages()
+      .filter((usage) => !usage.is_archived)
+      .map((usage): SkillUsage => ({ ...usage, skill: skillById.get(usage.skill_id) }));
+    return this.groupByEntity(usages, (usage) => [usage.source_type, usage.source_id]);
+  });
   /** Map: "sourceType:sourceId" → content sections */
-  private contentSectionMap = new Map<string, ContentSection[]>();
+  private contentSectionMap = computed(() =>
+    this.groupByEntity(this.contentSections(), (s) => [s.entity_type, s.entity_id]),
+  );
   /** Map: "sourceType:sourceId" → documents */
-  private documentMap = new Map<string, Document[]>();
+  private documentMap = computed(() =>
+    this.groupByEntity(this.documents(), (d) => [d.source_type, d.source_id]),
+  );
 
   currentLang = computed(() => this.languageService.currentLanguageCode());
 
-  async initialize(): Promise<void> {
-    if (this.initialized) return;
-    if (this.initializing) {
-      await this.initializing;
-      return;
-    }
-
-    this.initializing = (async () => {
-      if (!isPlatformBrowser(this.platformId)) {
-        this.loading.set(false);
-        return;
-      }
-
-      await Promise.all([
-        this.loadProfile(),
-        this.loadProjects(),
-        this.loadExperiences(),
-        this.loadEducations(),
-        this.loadCompetitions(),
-        this.loadEvents(),
-        this.loadSkillsWithLevels(),
-        this.loadAllImages(),
-        this.loadAllSkillUsages(),
-        this.loadAllContentSections(),
-        this.loadAllDocuments(),
-      ]);
-      this.loading.set(false);
-    })();
-
-    try {
-      await this.initializing;
-      this.initialized = true;
-    } catch (error) {
-      this.loading.set(false);
-      throw error;
-    } finally {
-      this.initializing = undefined;
-    }
+  constructor() {
+    this.restorePrerenderedDataset();
   }
 
-  private async loadProfile(): Promise<void> {
-    const { data } = await this.crudService
-      .from('profile')
-      .select('*, translations:profile_translation(*, language:language(*))')
-      .limit(1);
-    if (data && data.length > 0) {
-      this.profile.set(data[0] as Profile);
-    }
-
-    const { data: avatarImages } =
-      await this.translationDataService.getImagesBySourceType('profile');
-    if (avatarImages && avatarImages.length > 0) {
-      this.avatarUrl.set(avatarImages[0].url);
-    }
-
-    const { data: bannerImages } =
-      await this.translationDataService.getImagesBySourceType('profile_banner');
-    if (bannerImages && bannerImages.length > 0) {
-      this.bannerUrl.set(bannerImages[0].url);
-    }
-
-    const { data: cvData } = await this.crudService
-      .from('document')
-      .select('*, language:language(*)')
-      .eq('source_type', 'profile')
-      .eq('is_archived', false)
-      .order('position', { ascending: true });
-    if (cvData) {
-      this.cvDocuments.set(cvData as Document[]);
-    }
+  /**
+   * Makes portfolio data available. Resolves at once on a prerendered page, whose embedded data is
+   * then refreshed in the background so edits made since the last deploy still show up.
+   */
+  initialize(): Promise<void> {
+    this.initializing ??= this.isBrowser ? this.initializeInBrowser() : this.loadForPrerender();
+    return this.initializing;
   }
 
-  private async loadProjects(): Promise<void> {
-    const { data } = await this.crudService
-      .from('project')
-      .select('*, translations:project_translation(*, language:language(*))')
-      .eq('is_archived', false)
-      .order('is_pinned', { ascending: false })
-      .order('position', { ascending: true });
-    if (data) {
-      const all = data as Project[];
-      this.allProjects.set(all);
-      this.projects.set(all.filter((p) => p.parent_project_id == null));
-    }
+  private async initializeInBrowser(): Promise<void> {
+    if (this.loading()) return this.loadWithoutFallback();
+    // Refresh only once hydrated, so new rows never compete with DOM that is still being claimed.
+    void this.appRef.whenStable().then(() => this.loadLiveData());
   }
 
-  private async loadExperiences(): Promise<void> {
-    const { data } = await this.crudService
-      .from('experience')
-      .select('*, translations:experience_translation(*, language:language(*))')
-      .eq('is_archived', false)
-      .order('start_date', { ascending: false });
-    if (data) {
-      this.experiences.set(data as Experience[]);
-    }
+  /** Loads everything again after `hasLoadFailed`. */
+  retryLoad(): Promise<void> {
+    this.loading.set(true);
+    return this.loadWithoutFallback();
   }
 
-  private async loadEducations(): Promise<void> {
-    const { data } = await this.crudService
-      .from('education')
-      .select('*, translations:education_translation(*, language:language(*))')
-      .eq('is_archived', false)
-      .order('start_date', { ascending: false });
-    if (data) {
-      this.educations.set(data as Education[]);
-    }
+  private async loadWithoutFallback(): Promise<void> {
+    this.hasLoadFailed.set(false);
+    await this.loadLiveData();
+    this.hasLoadFailed.set(!this.isComplete());
+    this.loading.set(false);
   }
 
-  private async loadCompetitions(): Promise<void> {
-    const { data } = await this.crudService
-      .from('competitions')
-      .select('*, translations:competitions_translation(*, language:language(*))')
-      .eq('is_archived', false)
-      .order('date', { ascending: false });
-    if (data) {
-      this.competitions.set(data as Competition[]);
-    }
+  private async loadForPrerender(): Promise<void> {
+    const dataset = await this.loader.loadForPrerender();
+    this.dataset.set(dataset);
+    this.isComplete.set(true);
+    this.loading.set(false);
+    this.transferState.onSerialize(DATASET_STATE_KEY, () =>
+      pruneDatasetForPath(dataset, this.document.location.pathname),
+    );
   }
 
-  private async loadEvents(): Promise<void> {
-    const { data } = await this.crudService
-      .from('event')
-      .select('*, translations:event_translation(*, language:language(*))')
-      .eq('is_archived', false)
-      .order('assisted_at', { ascending: false });
-    if (data) {
-      this.events.set(data as Event[]);
-    }
+  private restorePrerenderedDataset(): void {
+    if (!this.isBrowser) return;
+    const prerendered = this.transferState.get(DATASET_STATE_KEY, null);
+    if (!prerendered) return;
+    this.transferState.remove(DATASET_STATE_KEY);
+    this.dataset.set(prerendered);
+    this.loading.set(false);
   }
 
-  private async loadSkillsWithLevels(): Promise<void> {
-    const { data: skills } = await this.crudService
-      .from('skill')
-      .select(
-        `
-        *,
-        translations:skill_translation(*, language:language(*)),
-        category:skill_category(*, translations:skill_category_translation(*, language:language(*)))
-      `,
-      )
-      .eq('is_archived', false)
-      .order('position', { ascending: true });
+  private async loadLiveData(): Promise<void> {
+    const live = await this.loader.load();
+    this.dataset.update((current) => ({
+      profiles: reconcileRows(current.profiles, live.profiles ?? current.profiles),
+      projects: reconcileRows(current.projects, live.projects ?? current.projects),
+      experiences: reconcileRows(current.experiences, live.experiences ?? current.experiences),
+      educations: reconcileRows(current.educations, live.educations ?? current.educations),
+      competitions: reconcileRows(current.competitions, live.competitions ?? current.competitions),
+      events: reconcileRows(current.events, live.events ?? current.events),
+      skills: reconcileRows(current.skills, live.skills ?? current.skills),
+      skillUsages: reconcileRows(current.skillUsages, live.skillUsages ?? current.skillUsages),
+      images: reconcileRows(current.images, live.images ?? current.images),
+      contentSections: reconcileRows(
+        current.contentSections,
+        live.contentSections ?? current.contentSections,
+      ),
+      documents: reconcileRows(current.documents, live.documents ?? current.documents),
+    }));
+    const isFullyLoaded = Object.keys(live).length === Object.keys(EMPTY_PORTFOLIO_DATASET).length;
+    this.isComplete.set(isFullyLoaded);
+  }
 
-    if (!skills || skills.length === 0) {
-      this.skillCategories.set([]);
-      return;
+  private firstImageUrlOfType(sourceType: string): string | null {
+    return this.images().find((img) => (img.source_type as string) === sourceType)?.url ?? null;
+  }
+
+  private groupByEntity<T>(
+    rows: T[],
+    entityOf: (row: T) => [string | null | undefined, number | null | undefined],
+  ): Map<string, T[]> {
+    const groups = new Map<string, T[]>();
+    for (const row of rows) {
+      const [type, id] = entityOf(row);
+      if (!type || id == null) continue;
+      const key = `${type}:${id}`;
+      const group = groups.get(key);
+      if (group) group.push(row);
+      else groups.set(key, [row]);
     }
+    return groups;
+  }
 
-    const { data: usages } = await this.crudService.from('skill_usages').select('skill_id, level');
-
+  private buildSkillCategories(): SkillCategoryWithSkills[] {
     const levelMap = new Map<number, number>();
-    if (usages) {
-      for (const usage of usages) {
-        if (usage.level) {
-          const current = levelMap.get(usage.skill_id) ?? 0;
-          levelMap.set(usage.skill_id, Math.max(current, usage.level));
-        }
+    for (const usage of this.skillUsages()) {
+      if (usage.level) {
+        const current = levelMap.get(usage.skill_id) ?? 0;
+        levelMap.set(usage.skill_id, Math.max(current, usage.level));
       }
     }
 
     const categoryMap = new Map<number | null, SkillCategoryWithSkills>();
 
-    for (const skill of skills as any[]) {
+    for (const skill of this.skills() as any[]) {
+      if (skill.is_archived) continue;
       const categoryId = skill.skill_category_id || null;
       const usageLevel = levelMap.get(skill.id) ?? 0;
       const predefinedLevel = skill.predefined_level ?? 0;
@@ -279,25 +265,15 @@ export class PortfolioDataService {
     }
 
     // Sort categories by position to maintain consistent display order
-    const sortedCategories = Array.from(categoryMap.values()).sort(
+    return Array.from(categoryMap.values()).sort(
       (a, b) => (a.position ?? 999) - (b.position ?? 999),
     );
-
-    this.skillCategories.set(sortedCategories);
   }
 
   // Helper methods
   getEntityTranslation(entity: any, field: string): string {
     const translation = getTranslation(entity.translations, this.currentLang());
     return (translation as any)?.[field] || '';
-  }
-
-  /**
-   * Get entity translation formatted as HTML (preserving line breaks)
-   */
-  getEntityTranslationHtml(entity: any, field: string): string {
-    const text = this.getEntityTranslation(entity, field);
-    return this.formatTextToHtml(text);
   }
 
   getProfileBio(): string {
@@ -335,16 +311,6 @@ export class PortfolioDataService {
   getCategoryName(category: SkillCategoryWithSkills): string {
     const translation = getTranslation(category.translations as any[], this.currentLang());
     return (translation as any)?.name || 'Other';
-  }
-
-  getCategoryApproach(category: SkillCategoryWithSkills): string {
-    const translation = getTranslation(category.translations as any[], this.currentLang());
-    return (translation as any)?.approach || '';
-  }
-
-  getSkillDescription(skill: SkillWithLevel): string {
-    const translation = getTranslation(skill.translations as any[], this.currentLang());
-    return (translation as any)?.description || '';
   }
 
   getStarArray(level: number): boolean[] {
@@ -401,107 +367,14 @@ export class PortfolioDataService {
       });
   }
 
-  /** Bulk-load all non-archived images and index by source */
-  private async loadAllImages(): Promise<void> {
-    const { data } = await this.crudService
-      .from('image')
-      .select('*')
-      .eq('is_archived', false)
-      .order('position', { ascending: true });
-    if (data) {
-      for (const img of data as Image[]) {
-        if (img.source_type && img.source_id != null) {
-          const key = `${img.source_type}:${img.source_id}`;
-          // Keep only the first (lowest position) image per source
-          if (!this.imageMap.has(key)) {
-            this.imageMap.set(key, img);
-          }
-          // Store all images per entity
-          if (!this.allImagesMap.has(key)) {
-            this.allImagesMap.set(key, []);
-          }
-          this.allImagesMap.get(key)!.push(img);
-        }
-      }
-    }
-  }
-
-  /** Bulk-load all skill usages with skill details and index by source */
-  private async loadAllSkillUsages(): Promise<void> {
-    const { data } = await this.crudService
-      .from('skill_usages')
-      .select(
-        `
-        *,
-        skill:skill(
-          *,
-          translations:skill_translation(*, language:language(*))
-        )
-      `,
-      )
-      .eq('is_archived', false)
-      .order('position', { ascending: true });
-    if (data) {
-      for (const usage of data as SkillUsage[]) {
-        if (usage.source_type && usage.source_id != null) {
-          const key = `${usage.source_type}:${usage.source_id}`;
-          if (!this.skillUsageMap.has(key)) {
-            this.skillUsageMap.set(key, []);
-          }
-          this.skillUsageMap.get(key)!.push(usage);
-        }
-      }
-    }
-  }
-
   /** Get the first image URL for an entity */
   getFirstImageUrl(sourceType: SourceType, sourceId: number): string | null {
-    return this.imageMap.get(`${sourceType}:${sourceId}`)?.url ?? null;
-  }
-
-  /** Bulk-load all non-archived content sections and index by entity */
-  private async loadAllContentSections(): Promise<void> {
-    const { data } = await this.crudService
-      .from('content_section')
-      .select('*, translations:content_section_translation(*, language:language(*))')
-      .eq('is_archived', false)
-      .order('position', { ascending: true });
-    if (data) {
-      for (const section of data as ContentSection[]) {
-        if (section.entity_type && section.entity_id != null) {
-          const key = `${section.entity_type}:${section.entity_id}`;
-          if (!this.contentSectionMap.has(key)) {
-            this.contentSectionMap.set(key, []);
-          }
-          this.contentSectionMap.get(key)!.push(section);
-        }
-      }
-    }
-  }
-
-  /** Bulk-load all non-archived documents and index by source */
-  private async loadAllDocuments(): Promise<void> {
-    const { data } = await this.crudService
-      .from('document')
-      .select('*, language:language(*), translations:document_translation(*, language:language(*))')
-      .eq('is_archived', false)
-      .order('position', { ascending: true });
-    if (data) {
-      for (const doc of data as Document[]) {
-        if (doc.source_type && doc.source_id != null) {
-          const key = `${doc.source_type}:${doc.source_id}`;
-          if (!this.documentMap.has(key)) {
-            this.documentMap.set(key, []);
-          }
-          this.documentMap.get(key)!.push(doc);
-        }
-      }
-    }
+    return this.getAllImages(sourceType, sourceId)[0]?.url ?? null;
   }
 
   /** Get ALL images for an entity */
   getAllImages(sourceType: SourceType, sourceId: number): Image[] {
-    return this.allImagesMap.get(`${sourceType}:${sourceId}`) ?? [];
+    return this.allImagesMap().get(`${sourceType}:${sourceId}`) ?? [];
   }
 
   /** Find a project by ID (searches all projects including sub-projects) */
@@ -533,11 +406,6 @@ export class PortfolioDataService {
     return this.experiences().find((e) => e.id === id);
   }
 
-  /** Find an education by ID */
-  getEducationById(id: number): Education | undefined {
-    return this.educations().find((e) => e.id === id);
-  }
-
   /** Find a competition by ID */
   getCompetitionById(id: number): Competition | undefined {
     return this.competitions().find((c) => c.id === id);
@@ -550,17 +418,17 @@ export class PortfolioDataService {
 
   /** Get skill usages for an entity */
   getSkillUsages(sourceType: SourceType, sourceId: number): SkillUsage[] {
-    return this.skillUsageMap.get(`${sourceType}:${sourceId}`) ?? [];
+    return this.skillUsageMap().get(`${sourceType}:${sourceId}`) ?? [];
   }
 
   /** Get content sections for an entity */
   getContentSections(sourceType: SourceType, sourceId: number): ContentSection[] {
-    return this.contentSectionMap.get(`${sourceType}:${sourceId}`) ?? [];
+    return this.contentSectionMap().get(`${sourceType}:${sourceId}`) ?? [];
   }
 
   /** Get documents for an entity */
   getDocuments(sourceType: SourceType, sourceId: number): Document[] {
-    return this.documentMap.get(`${sourceType}:${sourceId}`) ?? [];
+    return this.documentMap().get(`${sourceType}:${sourceId}`) ?? [];
   }
 
   /** Get translated label for a document (falls back to doc.label or file_name) */
@@ -599,55 +467,10 @@ export class PortfolioDataService {
     return usage.skill?.icon_url ?? null;
   }
 
-  /** Get the icon_url for a SkillWithLevel */
-  getSkillIcon(skill: SkillWithLevel): string | null {
-    return skill.icon_url ?? null;
-  }
-
-  /** Get all unique skill names across all usages (for filter pills) */
-  getAllSkillNames(): string[] {
-    const names = new Set<string>();
-    for (const usages of this.skillUsageMap.values()) {
-      for (const usage of usages) {
-        const name = this.getSkillName(usage);
-        if (name) names.add(name);
-      }
-    }
-    return Array.from(names).sort();
-  }
-
-  /** Get skill names grouped by category (only skills that are actually used) */
-  getGroupedSkillNames(): { category: string; names: string[] }[] {
-    const usedNames = new Set(this.getAllSkillNames());
-    const groups: { category: string; names: string[] }[] = [];
-
-    for (const cat of this.skillCategories()) {
-      const categoryName = this.getCategoryName(cat);
-      const names: string[] = [];
-      for (const skill of cat.skills) {
-        const translation = getTranslation(skill.translations as any[], this.currentLang());
-        const skillName = (translation as any)?.name;
-        if (skillName && usedNames.has(skillName)) {
-          names.push(skillName);
-          usedNames.delete(skillName);
-        }
-      }
-      if (names.length > 0) {
-        groups.push({ category: categoryName, names: names.sort() });
-      }
-    }
-
-    if (usedNames.size > 0) {
-      groups.push({ category: 'Other', names: Array.from(usedNames).sort() });
-    }
-
-    return groups;
-  }
-
   /** Get all unique skill names used by a specific source type */
   getAllSkillNamesBySourceType(sourceType: SourceType): string[] {
     const names = new Set<string>();
-    for (const [key, usages] of this.skillUsageMap.entries()) {
+    for (const [key, usages] of this.skillUsageMap().entries()) {
       if (key.startsWith(`${sourceType}:`)) {
         for (const usage of usages) {
           const name = this.getSkillName(usage);
@@ -688,14 +511,5 @@ export class PortfolioDataService {
     }
 
     return groups;
-  }
-
-  /** Get all unique companies from experiences */
-  getAllCompanies(): string[] {
-    const companies = new Set<string>();
-    for (const exp of this.experiences()) {
-      if (exp.company) companies.add(exp.company);
-    }
-    return Array.from(companies).sort();
   }
 }

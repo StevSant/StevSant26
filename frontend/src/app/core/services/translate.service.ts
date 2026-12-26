@@ -1,8 +1,16 @@
-import { Injectable, signal, computed, inject, PLATFORM_ID, ApplicationRef } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import {
+  ApplicationRef,
+  Injectable,
+  PLATFORM_ID,
+  TransferState,
+  computed,
+  inject,
+  makeStateKey,
+  signal,
+} from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { LoggerService } from './logger.service';
+import { TRANSLATION_LOADER } from './translation-loader.token';
 
 export type TranslationData = Record<string, unknown>;
 
@@ -10,20 +18,29 @@ const STORAGE_KEY = 'app_language';
 const DEFAULT_LANG = 'es';
 const SUPPORTED_LANGS = ['es', 'en'];
 
+/** Texts used by a prerendered page, by key, in the default language. */
+const PRERENDERED_TEXTS_KEY = makeStateKey<Record<string, string>>('prerendered-texts');
+
 @Injectable({
   providedIn: 'root',
 })
 export class TranslateService {
-  private http = inject(HttpClient);
-  private platformId = inject(PLATFORM_ID);
+  private loadDictionary = inject(TRANSLATION_LOADER);
+  private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private appRef = inject(ApplicationRef);
+  private transferState = inject(TransferState);
+  private document = inject(DOCUMENT);
   private logger = inject(LoggerService);
 
   private translations = signal<Map<string, TranslationData>>(new Map());
   private currentLangSignal = signal<string>(DEFAULT_LANG);
-  private loadedLanguages = signal<Set<string>>(new Set());
   private loadingSignal = signal<boolean>(false);
   private translationsVersion = signal<number>(0);
+
+  /** Default-language texts that let a prerendered page hydrate before its dictionary loads. */
+  private prerenderedTexts: Record<string, string> = {};
+  /** Identifies the latest language request, so a slower earlier one cannot override it. */
+  private latestRequest = 0;
 
   /** Current language code */
   readonly currentLang = this.currentLangSignal.asReadonly();
@@ -41,38 +58,67 @@ export class TranslateService {
   readonly defaultLanguage = DEFAULT_LANG;
 
   constructor() {
-    this.initializeLanguage();
+    if (this.isBrowser) {
+      this.initializeInBrowser();
+    }
   }
 
-  private initializeLanguage(): void {
-    if (isPlatformBrowser(this.platformId)) {
-      const savedLang = localStorage.getItem(STORAGE_KEY);
-      const browserLang = navigator.language?.split('-')[0];
-      const initialLang = savedLang || (SUPPORTED_LANGS.includes(browserLang) ? browserLang : DEFAULT_LANG);
-      this.setLanguage(initialLang);
-    } else {
-      // SSR: just set the default language without loading translations
-      // Translations will be loaded on the client side
-      this.currentLangSignal.set(DEFAULT_LANG);
+  /**
+   * A prerendered page is always in the default language and has to hydrate in it, so a visitor who
+   * prefers another one is switched right after hydration instead of before.
+   */
+  private initializeInBrowser(): void {
+    const preferredLang = this.resolvePreferredLanguage();
+    const prerenderedTexts = this.transferState.get(PRERENDERED_TEXTS_KEY, null);
+    if (!prerenderedTexts) {
+      void this.setLanguage(preferredLang);
+      return;
     }
+
+    this.transferState.remove(PRERENDERED_TEXTS_KEY);
+    this.prerenderedTexts = prerenderedTexts;
+    void this.switchLanguage(preferredLang, this.appRef.whenStable());
+  }
+
+  private resolvePreferredLanguage(): string {
+    const savedLang = localStorage.getItem(STORAGE_KEY);
+    const browserLang = navigator.language?.split('-')[0];
+    return savedLang || (SUPPORTED_LANGS.includes(browserLang) ? browserLang : DEFAULT_LANG);
+  }
+
+  /**
+   * Load the default language before rendering on the server, and hand the browser the texts the
+   * page ends up using.
+   */
+  async loadForPrerender(): Promise<void> {
+    await this.setLanguage(DEFAULT_LANG);
+    if (!this.translations().has(DEFAULT_LANG)) {
+      throw new Error('Translations unavailable for prerendering');
+    }
+    this.transferState.onSerialize(PRERENDERED_TEXTS_KEY, () => this.prerenderedTexts);
   }
 
   /**
    * Set the current language and load translations if needed
    */
   async setLanguage(lang: string): Promise<void> {
+    await this.switchLanguage(lang);
+  }
+
+  private async switchLanguage(lang: string, readiness?: Promise<void>): Promise<void> {
     if (!SUPPORTED_LANGS.includes(lang)) {
       this.logger.warn(`Language "${lang}" is not supported. Using default.`);
       lang = DEFAULT_LANG;
     }
 
-    if (!this.loadedLanguages().has(lang)) {
-      await this.loadTranslations(lang);
-    }
+    const request = ++this.latestRequest;
+    await Promise.all([this.loadTranslations(lang), readiness]);
+    if (request !== this.latestRequest) return;
 
     this.currentLangSignal.set(lang);
+    this.document.documentElement.lang = lang;
 
-    if (isPlatformBrowser(this.platformId)) {
+    if (this.isBrowser) {
       localStorage.setItem(STORAGE_KEY, lang);
     }
   }
@@ -81,34 +127,18 @@ export class TranslateService {
    * Load translations for a specific language
    */
   private async loadTranslations(lang: string): Promise<void> {
-    if (this.loadedLanguages().has(lang)) {
+    if (this.translations().has(lang)) {
       return;
     }
 
     this.loadingSignal.set(true);
 
     try {
-      const data = await firstValueFrom(
-        this.http.get<TranslationData>(`/assets/i18n/${lang}.json`)
-      );
-
-      this.translations.update((map) => {
-        const newMap = new Map(map);
-        newMap.set(lang, data);
-        return newMap;
-      });
-
-      this.loadedLanguages.update((set) => {
-        const newSet = new Set(set);
-        newSet.add(lang);
-        return newSet;
-      });
+      const data = await this.loadDictionary(lang);
+      this.translations.update((map) => new Map(map).set(lang, data));
 
       // Increment version to trigger reactivity
       this.translationsVersion.update((v) => v + 1);
-
-      // Force change detection to update all pipes
-      this.appRef.tick();
     } catch (error) {
       this.logger.error(`Failed to load translations for "${lang}":`, error);
     } finally {
@@ -124,14 +154,16 @@ export class TranslateService {
     const lang = this.currentLangSignal();
     const langTranslations = this.translations().get(lang);
 
-    if (!langTranslations) {
-      return key;
-    }
-
-    const value = this.getNestedValue(langTranslations, key);
+    const value = langTranslations
+      ? this.getNestedValue(langTranslations, key)
+      : this.prerenderedTexts[key];
 
     if (typeof value !== 'string') {
       return key;
+    }
+
+    if (!this.isBrowser) {
+      this.prerenderedTexts[key] = value;
     }
 
     if (params) {

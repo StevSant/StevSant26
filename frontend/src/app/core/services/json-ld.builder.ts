@@ -12,7 +12,12 @@ export function buildPersonSchema(
     image?: string | null;
     jobTitle?: string;
     sameAs?: string[];
-  }
+    alternateName?: string | null;
+    city?: string | null;
+    countryCode?: string | null;
+    worksFor?: string | null;
+    knowsAbout?: string[];
+  },
 ): JsonLdSchema {
   return {
     '@context': 'https://schema.org',
@@ -23,6 +28,18 @@ export function buildPersonSchema(
     ...(options.image && { image: options.image }),
     ...(options.jobTitle && { jobTitle: options.jobTitle }),
     ...(options.sameAs?.length && { sameAs: options.sameAs }),
+    ...(options.alternateName && { alternateName: options.alternateName }),
+    ...((options.city || options.countryCode) && {
+      address: {
+        '@type': 'PostalAddress',
+        ...(options.city && { addressLocality: options.city }),
+        ...(options.countryCode && { addressCountry: options.countryCode }),
+      },
+    }),
+    ...(options.worksFor && {
+      worksFor: { '@type': 'Organization', name: options.worksFor },
+    }),
+    ...(options.knowsAbout?.length && { knowsAbout: options.knowsAbout }),
   };
 }
 

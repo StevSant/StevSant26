@@ -3,13 +3,14 @@
 > Personal portfolio website for Bryan Steven Menoscal Santana.
 
 Live site: https://stevsant.vercel.app
+Index of every page, regenerated on each deploy: https://stevsant.vercel.app/llms.txt
 Source: https://github.com/StevSant/StevSant26
 
 ---
 
 ## About Bryan
 
-**Bryan Steven Menoscal Santana** is a Systems Engineer from Manta, Ecuador, currently pursuing a Software Engineering degree at Universidad Laica Eloy Alfaro de Manabi (ULEAM). He is a self-taught, architecture-focused developer passionate about building scalable, well-structured systems.
+**Bryan Steven Menoscal Santana** is an AI Backend Engineer from Manta, Ecuador, currently pursuing a Software Engineering degree at Universidad Laica Eloy Alfaro de Manabi (ULEAM). He is a self-taught, architecture-focused developer passionate about building scalable, well-structured systems.
 
 - **Location:** Manta, Ecuador
 - **Email:** bryanmenoscal2005@gmail.com
@@ -36,6 +37,9 @@ Bryan enjoys solving problems — not only large-scale or "interesting" ones, bu
 - **Methodologies:** Scrum, Agile, CI/CD, Clean Architecture, REST API, Domain-Driven Design
 
 ### Experience
+
+**Patrimore** — AI Backend Engineer (June 2026 - Present)
+Details: https://stevsant.vercel.app/experience/4
 
 **Patrimore** — AI Agent Developer Intern (March 2026 - May 2026)
 Developer of autonomous AI agents using LangGraph, FastAPI, and Anthropic SDKs (including MCP). AWS integration with boto/aioboto. System observability with OpenTelemetry, Prometheus, and Grafana.

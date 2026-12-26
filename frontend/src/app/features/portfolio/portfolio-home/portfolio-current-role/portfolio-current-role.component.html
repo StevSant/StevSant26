@@ -1,0 +1,82 @@
+@if (experience(); as current) {
+  <section class="home-section">
+    <div class="max-w-6xl mx-auto">
+      <app-section-heading [heading]="'portfolio.home.currentWork' | translate" />
+
+      <div class="grid gap-10 lg:grid-cols-12 lg:gap-12" appScrollReveal>
+        <article
+          class="lg:col-span-7"
+          appTrackInterest
+          [trackType]="'experience'"
+          [trackKey]="'' + current.id"
+          [trackLabel]="roleOf(current)"
+        >
+          <h3
+            class="font-display text-2xl font-semibold tracking-tight text-(--color-text-primary)"
+          >
+            <a
+              [routerLink]="['experience', current.id]"
+              class="underline decoration-transparent decoration-2 underline-offset-4 hover:decoration-(--color-accent-muted) transition-colors"
+              >{{ roleOf(current) }}</a
+            >
+          </h3>
+          <p class="mt-1 text-lg text-(--color-text-secondary)">{{ current.company }}</p>
+          <p class="mt-1 font-mono text-sm text-(--color-text-muted)">{{ periodOf(current) }}</p>
+          <p class="prose-cms mt-5 text-(--color-text-secondary)">
+            {{ data.getEntityTranslation(current, 'description') }}
+          </p>
+        </article>
+
+        <div class="lg:col-span-5 flex flex-col gap-9">
+          @if (earlierRoles().length > 0) {
+            <div>
+              <h4 class="mb-3 font-semibold text-(--color-text-primary)">
+                {{ 'portfolio.home.earlierAt' | translate: { company: current.company } }}
+              </h4>
+              <ul class="border-t border-(--color-divider)">
+                @for (experience of earlierRoles(); track experience.id) {
+                  <li class="border-b border-(--color-divider)">
+                    <a [routerLink]="['experience', experience.id]" class="group block py-3.5">
+                      <span
+                        class="block text-(--color-text-secondary) group-hover:text-(--color-text-primary) transition-colors"
+                        >{{ roleOf(experience) }}</span
+                      >
+                      <span class="block mt-0.5 font-mono text-sm text-(--color-text-muted)">{{
+                        periodOf(experience)
+                      }}</span>
+                    </a>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+          @if (otherOngoing().length > 0) {
+            <div>
+              <h4 class="mb-3 font-semibold text-(--color-text-primary)">
+                {{ 'portfolio.home.alsoOngoing' | translate }}
+              </h4>
+              <ul class="border-t border-(--color-divider)">
+                @for (experience of otherOngoing(); track experience.id) {
+                  <li class="border-b border-(--color-divider)">
+                    <a [routerLink]="['experience', experience.id]" class="group block py-3.5">
+                      <span
+                        class="block text-(--color-text-secondary) group-hover:text-(--color-text-primary) transition-colors"
+                        >{{ roleOf(experience) }}, {{ experience.company }}</span
+                      >
+                      <span class="block mt-0.5 font-mono text-sm text-(--color-text-muted)">{{
+                        periodOf(experience)
+                      }}</span>
+                    </a>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+          <a routerLink="experience" class="home-link self-start py-2">
+            {{ 'portfolio.home.viewAllExperience' | translate }}
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+}

@@ -1,39 +1,41 @@
 import { Component, ElementRef, inject, OnInit, signal, computed, viewChild } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
-import { RouterModule } from '@angular/router';
 import { PortfolioDataService } from '../services/portfolio-data.service';
+import { whenDataReady } from '../services/when-data-ready.util';
 import { SeoService } from '@core/services/seo.service';
 import { TranslateService } from '@core/services/translate.service';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
+import { PortfolioPageComponent } from '../components/portfolio-page/portfolio-page.component';
+import { SectionHeadingComponent } from '@shared/components/section-heading/section-heading.component';
+import { EmptyStateComponent } from '../components/empty-state/empty-state.component';
+import { NextStepsComponent } from '../components/next-steps/next-steps.component';
+import { ProjectCardComponent } from '../components/project-card/project-card.component';
+import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
 import {
   PortfolioFilterComponent,
-  FilterOption,
   FilterOptionGroup,
 } from '@shared/components/portfolio-filter/portfolio-filter.component';
-import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
-import { ImgFallbackDirective } from '@shared/directives/img-fallback.directive';
-import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
-import { MatIcon } from '@angular/material/icon';
-import { ProgressiveImageComponent } from '@shared/components/progressive-image/progressive-image.component';
 import { PortfolioGridSkeletonComponent } from '@shared/components/portfolio-grid-skeleton/portfolio-grid-skeleton.component';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
+import { countPages } from '@shared/utils/count-pages.util';
+import { paginate } from '@shared/utils/paginate.util';
 import { scrollToElement } from '@shared/utils/scroll-to-element.util';
 import { urlPageState } from '@shared/utils/url-page-state';
+
+/** Projects shown large, after the lead one, before the list turns compact. */
+const FEATURE_COUNT = 2;
 
 @Component({
   selector: 'app-portfolio-projects',
   standalone: true,
   imports: [
-    CommonModule,
-    DatePipe,
-    RouterModule,
     TranslatePipe,
-    PortfolioFilterComponent,
-    ScrollRevealDirective,
-    ImgFallbackDirective,
+    PortfolioPageComponent,
+    SectionHeadingComponent,
+    EmptyStateComponent,
+    NextStepsComponent,
+    ProjectCardComponent,
     TrackInterestDirective,
-    MatIcon,
-    ProgressiveImageComponent,
+    PortfolioFilterComponent,
     PortfolioGridSkeletonComponent,
     PaginationComponent,
   ],
@@ -51,17 +53,16 @@ export class PortfolioProjectsComponent implements OnInit {
   private pageState = urlPageState();
 
   readonly pageSize = 6;
+  readonly minLastPage = 2;
 
   totalPages = computed(() =>
-    Math.max(1, Math.ceil(this.filteredProjects().length / this.pageSize)),
+    countPages(this.filteredProjects().length, this.pageSize, this.minLastPage),
   );
 
   /** The URL page, clamped so a hand-typed `?page=99` lands on the last page. */
   currentPage = computed(() => Math.min(this.pageState.page(), this.totalPages()));
 
-  skillFilterOptions = computed<FilterOption[]>(() => {
-    return this.data.getAllSkillNames().map((name) => ({ label: name, value: name }));
-  });
+  isFiltered = computed(() => !!this.searchText() || !!this.selectedSkill());
 
   skillFilterGroups = computed<FilterOptionGroup[]>(() => {
     return this.data.getGroupedSkillNamesBySourceType('project').map((g) => ({
@@ -100,10 +101,19 @@ export class PortfolioProjectsComponent implements OnInit {
     return projects;
   });
 
-  pagedProjects = computed(() => {
-    const start = (this.currentPage() - 1) * this.pageSize;
-    return this.filteredProjects().slice(start, start + this.pageSize);
-  });
+  pagedProjects = computed(() =>
+    paginate(this.filteredProjects(), this.currentPage(), this.pageSize, this.totalPages()),
+  );
+
+  /** The first projects are shown large. A filtered list or a later page is one plain list. */
+  private isRanked = computed(() => this.currentPage() === 1 && !this.isFiltered());
+  leadProject = computed(() => (this.isRanked() ? (this.pagedProjects()[0] ?? null) : null));
+  featureProjects = computed(() =>
+    this.isRanked() ? this.pagedProjects().slice(1, 1 + FEATURE_COUNT) : [],
+  );
+  listedProjects = computed(() =>
+    this.isRanked() ? this.pagedProjects().slice(1 + FEATURE_COUNT) : this.pagedProjects(),
+  );
 
   onSearchChange(text: string): void {
     this.searchText.set(text);
@@ -120,8 +130,15 @@ export class PortfolioProjectsComponent implements OnInit {
     scrollToElement(this.grid()?.nativeElement);
   }
 
-  async ngOnInit(): Promise<void> {
-    await this.data.initialize();
+  constructor() {
+    whenDataReady(this.data, () => this.updateSeo());
+  }
+
+  ngOnInit(): Promise<void> {
+    return this.data.initialize();
+  }
+
+  private updateSeo(): void {
     const siteUrl = this.seoService.getSiteUrl();
     const locale = this.translateService.currentLang() === 'es' ? 'es_ES' : 'en_US';
     this.seoService.updateMeta({

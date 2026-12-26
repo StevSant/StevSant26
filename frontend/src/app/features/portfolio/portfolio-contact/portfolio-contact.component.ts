@@ -1,45 +1,86 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { Component, DOCUMENT, computed, inject, OnInit, signal } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
 import { PortfolioDataService } from '../services/portfolio-data.service';
+import { CvService } from '../services/cv.service';
+import { whenDataReady } from '../services/when-data-ready.util';
 import { SeoService } from '@core/services/seo.service';
 import { TranslateService } from '@core/services/translate.service';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
-import { MESSAGE_SENT_DISPLAY_MS } from '@shared/config/constants';
-import { ScrollRevealDirective } from '@shared/directives/scroll-reveal.directive';
+import { PortfolioPageComponent } from '../components/portfolio-page/portfolio-page.component';
+import { LineIconComponent } from '@shared/components/line-icon';
+import { SectionHeadingComponent } from '@shared/components/section-heading/section-heading.component';
+import { copyText } from '@shared/utils/copy-text.util';
+import { buildContactChannels } from './build-contact-channels.util';
 
+type CopyTarget = 'email' | 'message';
+
+/**
+ * Ways to reach the owner. The form only prepares an email: the site has no mail backend, so the
+ * visitor's own email app sends it, and the page says so rather than claiming a message was sent.
+ */
 @Component({
   selector: 'app-portfolio-contact',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, ScrollRevealDirective],
+  imports: [
+    FormsModule,
+    TranslatePipe,
+    PortfolioPageComponent,
+    LineIconComponent,
+    SectionHeadingComponent,
+  ],
   templateUrl: './portfolio-contact.component.html',
 })
 export class PortfolioContactComponent implements OnInit {
   protected data = inject(PortfolioDataService);
+  protected cv = inject(CvService);
+  private document = inject(DOCUMENT);
   private seoService = inject(SeoService);
   private translateService = inject(TranslateService);
 
   contactName = signal('');
-  contactEmail = signal('');
   contactMessage = signal('');
-  messageSent = signal(false);
 
-  sendMessage(): void {
+  /** The draft was handed to the visitor's email app. Whether they sent it is unknown. */
+  draftOpened = signal(false);
+  copyResult = signal<{ target: CopyTarget; copied: boolean } | null>(null);
+
+  channels = computed(() => buildContactChannels(this.data.profile()));
+
+  openDraft(form: NgForm): void {
     const email = this.data.profile()?.email;
     if (!email) return;
+    if (form.invalid) {
+      form.control.markAllAsTouched();
+      this.document.querySelector<HTMLElement>('form .ng-invalid')?.focus();
+      return;
+    }
 
-    const subject = encodeURIComponent(`Contact from ${this.contactName()}`);
-    const body = encodeURIComponent(
-      `Name: ${this.contactName()}\nEmail: ${this.contactEmail()}\n\n${this.contactMessage()}`
+    const subject = encodeURIComponent(
+      this.translateService.instant('portfolio.contact.subject', {
+        name: this.contactName().trim(),
+      }),
     );
+    const body = encodeURIComponent(this.contactMessage().trim());
     window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_self');
-    this.messageSent.set(true);
-    setTimeout(() => this.messageSent.set(false), MESSAGE_SENT_DISPLAY_MS);
+    this.copyResult.set(null);
+    this.draftOpened.set(true);
   }
 
-  async ngOnInit(): Promise<void> {
-    await this.data.initialize();
+  async copy(target: CopyTarget): Promise<void> {
+    const text = target === 'email' ? this.data.profile()?.email : this.contactMessage();
+    if (!text) return;
+    this.copyResult.set({ target, copied: await copyText(text) });
+  }
 
+  constructor() {
+    whenDataReady(this.data, () => this.updateSeo());
+  }
+
+  ngOnInit(): Promise<void> {
+    return this.data.initialize();
+  }
+
+  private updateSeo(): void {
     const siteUrl = this.seoService.getSiteUrl();
     const locale = this.translateService.currentLang() === 'es' ? 'es_ES' : 'en_US';
     this.seoService.updateMeta({
@@ -53,7 +94,7 @@ export class PortfolioContactComponent implements OnInit {
       this.seoService.buildBreadcrumbSchema([
         { name: this.translateService.instant('seo.home.title'), url: siteUrl },
         { name: this.translateService.instant('seo.contact.title'), url: `${siteUrl}/contact` },
-      ])
+      ]),
     );
   }
 }

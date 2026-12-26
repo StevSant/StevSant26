@@ -97,6 +97,38 @@
   font-weight: 500;
 }
 
+/* Footer links: quiet, with a comfortable touch target */
+.footer-link {
+  display: inline-block;
+  padding: 0.625rem 0;
+  color: var(--color-text-secondary);
+}
+
+.footer-link:hover {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+/* ============================================
+   Home page sections: gutters match the navbar container
+   ============================================ */
+.home-section {
+  padding: 3.5rem 1rem;
+}
+
+@media (min-width: 40rem) {
+  .home-section {
+    padding: 5rem 1.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .home-section {
+    padding: 5.5rem 2rem;
+  }
+}
+
 /* ============================================
    ACCESSIBILITY
    ============================================ */

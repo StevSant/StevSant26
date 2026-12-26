@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { signal, PLATFORM_ID } from '@angular/core';
+import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
 import { PortfolioSkillsComponent } from './portfolio-skills.component';
 import { PortfolioDataService } from '../services/portfolio-data.service';
 import { SeoService } from '@core/services/seo.service';
@@ -51,11 +52,10 @@ describe('PortfolioSkillsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [PortfolioSkillsComponent],
       providers: [
+        provideRouter([]),
         { provide: PortfolioDataService, useValue: mockDataService },
         { provide: SeoService, useClass: MockSeoService },
         { provide: TranslateService, useClass: MockTranslateService },
-        // Use 'browser' platform so IntersectionObserver branch runs in test env
-        { provide: PLATFORM_ID, useValue: 'server' },
       ],
     }).compileComponents();
   });
@@ -65,93 +65,51 @@ describe('PortfolioSkillsComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('getLevelPercentage(3) returns 60', () => {
-    const fixture = TestBed.createComponent(PortfolioSkillsComponent);
-    expect(fixture.componentInstance.getLevelPercentage(3)).toBe(60);
-  });
+  const python = { id: 10, skill_category_id: 1, calculatedLevel: 5, name: 'Python' };
+  const react = { id: 11, skill_category_id: 2, calculatedLevel: 3, name: 'React' };
+  const spanish = { id: 12, skill_category_id: 3, calculatedLevel: 0, name: 'Spanish' };
 
-  it('getLevelPercentage(5) returns 100', () => {
-    const fixture = TestBed.createComponent(PortfolioSkillsComponent);
-    expect(fixture.componentInstance.getLevelPercentage(5)).toBe(100);
-  });
-
-  it('getLevelPercentage(0) returns 0', () => {
-    const fixture = TestBed.createComponent(PortfolioSkillsComponent);
-    expect(fixture.componentInstance.getLevelPercentage(0)).toBe(0);
-  });
-
-  it('filteredCategories returns all categories when no filters are active', () => {
+  function createWithSkills() {
+    mockDataService.getEntityTranslation.mockImplementation((entity: any) => entity.name);
     mockDataService.skillCategories.set([
-      { id: 1, translations: [], skills: [{ id: 10, translations: [] }] },
-      { id: 2, translations: [], skills: [{ id: 20, translations: [] }] },
+      { id: 1, code: 'backend', skills: [python] },
+      { id: 2, code: 'frontend', skills: [react] },
+      { id: 3, code: 'languages', skills: [spanish] },
     ]);
+    mockDataService.projects.set([{ id: 1, name: 'mesaYA - Restaurant platform' }]);
+    mockDataService.experiences.set([{ id: 4, company: 'Patrimore', end_date: null }]);
+    mockDataService.getSkillUsages.mockReturnValue([{ skill_id: 10 }]);
+    return TestBed.createComponent(PortfolioSkillsComponent).componentInstance;
+  }
 
-    const fixture = TestBed.createComponent(PortfolioSkillsComponent);
-    const component = fixture.componentInstance;
-
-    expect(component.filteredCategories().length).toBe(2);
-  });
-
-  it('filteredCategories returns empty array when skillCategories is empty', () => {
-    mockDataService.skillCategories.set([]);
-
-    const fixture = TestBed.createComponent(PortfolioSkillsComponent);
-    expect(fixture.componentInstance.filteredCategories()).toEqual([]);
-  });
-
-  it('onSearchChange updates the searchText signal', () => {
-    const fixture = TestBed.createComponent(PortfolioSkillsComponent);
-    const component = fixture.componentInstance;
-
-    expect(component.searchText()).toBe('');
-    component.onSearchChange('typescript');
-    expect(component.searchText()).toBe('typescript');
-  });
-
-  it('onCategoryFilterChange updates the selectedCategory signal', () => {
-    const fixture = TestBed.createComponent(PortfolioSkillsComponent);
-    const component = fixture.componentInstance;
-
-    expect(component.selectedCategory()).toBe('');
-    component.onCategoryFilterChange('42');
-    expect(component.selectedCategory()).toBe('42');
-  });
-
-  it('isSingleCategoryView is false when no category is selected', () => {
-    const fixture = TestBed.createComponent(PortfolioSkillsComponent);
-    expect(fixture.componentInstance.isSingleCategoryView()).toBe(false);
-  });
-
-  it('isSingleCategoryView is true when a category is selected', () => {
-    const fixture = TestBed.createComponent(PortfolioSkillsComponent);
-    const component = fixture.componentInstance;
-
-    component.onCategoryFilterChange('5');
-    expect(component.isSingleCategoryView()).toBe(true);
-  });
-
-  it('filteredCategories filters to only the selected category by id', () => {
-    mockDataService.skillCategories.set([
-      { id: 1, translations: [], skills: [] },
-      { id: 2, translations: [], skills: [] },
+  it('groups technical skills by strength and leaves out empty groups', () => {
+    const component = createWithSkills();
+    expect(component.strengthGroups().map((group) => group.strength)).toEqual([
+      'strong',
+      'working',
     ]);
-
-    const fixture = TestBed.createComponent(PortfolioSkillsComponent);
-    const component = fixture.componentInstance;
-
-    component.onCategoryFilterChange('2');
-    const filtered = component.filteredCategories();
-    expect(filtered.length).toBe(1);
-    expect(filtered[0].id).toBe(2);
   });
 
-  it('flatSkills returns a flat array of all skills in filtered categories', () => {
-    mockDataService.skillCategories.set([
-      { id: 1, translations: [], skills: [{ id: 10 }, { id: 11 }] },
-      { id: 2, translations: [], skills: [{ id: 20 }] },
-    ]);
+  it('keeps spoken languages apart from technical skills', () => {
+    const component = createWithSkills();
+    expect(component.languages().map((skill) => skill.id)).toEqual([12]);
+    expect(component.filteredSkills().map(({ skill }) => skill.id)).toEqual([10, 11]);
+  });
 
-    const fixture = TestBed.createComponent(PortfolioSkillsComponent);
-    expect(fixture.componentInstance.flatSkills().length).toBe(3);
+  it('links a skill to the companies and projects that used it', () => {
+    const component = createWithSkills();
+    const uses = component.uses(component.filteredSkills()[0]);
+    expect(uses.map((use) => use.label)).toEqual(['Patrimore', 'mesaYA']);
+    expect(uses[0].link.slice(-2)).toEqual(['experience', 4]);
+  });
+
+  it('filters by name and by category', () => {
+    const component = createWithSkills();
+    component.onSearchChange('  REACT ');
+    expect(component.filteredSkills().map(({ skill }) => skill.id)).toEqual([11]);
+
+    component.onSearchChange('');
+    component.onCategoryFilterChange('1');
+    expect(component.filteredSkills().map(({ skill }) => skill.id)).toEqual([10]);
   });
 });

@@ -1,18 +1,40 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
-import { ActivatedRoute, RouterModule } from '@angular/router';
+import { Component, computed, inject, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { PortfolioDataService } from '../services/portfolio-data.service';
+import { whenDataReady } from '../services/when-data-ready.util';
 import { SeoService } from '@core/services/seo.service';
 import { TranslateService } from '@core/services/translate.service';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
-import { PortfolioContentSectionsComponent } from '../components/portfolio-content-sections/portfolio-content-sections.component';
 import { ImageGalleryComponent } from '@shared/components/image-gallery/image-gallery.component';
-import { Competition, Project, Document } from '@core/models';
+import { PortfolioDetailSkeletonComponent } from '@shared/components/portfolio-detail-skeleton/portfolio-detail-skeleton.component';
+import { DetailHeaderComponent } from '../components/detail-header/detail-header.component';
+import { NextStepsComponent } from '../components/next-steps/next-steps.component';
+import { PortfolioContentSectionsComponent } from '../components/portfolio-content-sections/portfolio-content-sections.component';
+import { PortfolioPageComponent } from '../components/portfolio-page/portfolio-page.component';
+import { ProjectCardComponent } from '../components/project-card/project-card.component';
+import { PortfolioNotFoundComponent } from '../portfolio-not-found/portfolio-not-found.component';
+import { DocumentListComponent } from '../components/document-list/document-list.component';
+import { DetailFact, TocItem, portfolioLink, splitLede } from '../utils';
+import { Competition, Document, Project } from '@core/models';
+import { formatLongDate } from '@shared/utils/format-long-date.util';
 
 @Component({
   selector: 'app-portfolio-competition-detail',
   standalone: true,
-  imports: [CommonModule, DatePipe, RouterModule, TranslatePipe, PortfolioContentSectionsComponent, ImageGalleryComponent],
+  imports: [
+    TranslatePipe,
+    ImageGalleryComponent,
+    PortfolioDetailSkeletonComponent,
+    DetailHeaderComponent,
+    NextStepsComponent,
+    PortfolioContentSectionsComponent,
+    PortfolioPageComponent,
+    ProjectCardComponent,
+    PortfolioNotFoundComponent,
+    DocumentListComponent,
+  ],
   templateUrl: './portfolio-competition-detail.component.html',
 })
 export class PortfolioCompetitionDetailComponent implements OnInit {
@@ -21,29 +43,65 @@ export class PortfolioCompetitionDetailComponent implements OnInit {
   private seoService = inject(SeoService);
   private translate = inject(TranslateService);
 
-  competition = signal<Competition | null>(null);
-  images = signal<import('@core/models').Image[]>([]);
-  relatedProjects = signal<Project[]>([]);
-  documents = signal<Document[]>([]);
-  showDocuments = signal(false);
+  private id = toSignal(this.route.paramMap.pipe(map((params) => Number(params.get('id')))), {
+    requireSync: true,
+  });
 
-  toggleDocuments(): void {
-    this.showDocuments.update(v => !v);
+  protected readonly backLink = portfolioLink('competitions');
+
+  competition = computed<Competition | null>(() => this.data.getCompetitionById(this.id()) ?? null);
+  images = computed(() => this.data.getAllImages('competition', this.id()));
+  relatedProjects = computed<Project[]>(() =>
+    this.data.getProjectsBySource('competition', this.id()),
+  );
+  documents = computed<Document[]>(() => this.data.getDocuments('competition', this.id()));
+  usages = computed(() => this.data.getSkillUsages('competition', this.id()));
+
+  name = computed(() => {
+    const competition = this.competition();
+    return competition ? this.data.getEntityTranslation(competition, 'name') : '';
+  });
+  description = computed(() => {
+    const competition = this.competition();
+    return splitLede(competition ? this.data.getEntityTranslation(competition, 'description') : '');
+  });
+  outcome = computed(() => {
+    const competition = this.competition();
+    return competition ? this.data.getEntityTranslation(competition, 'result') : '';
+  });
+
+  facts = computed<DetailFact[]>(() =>
+    [
+      { labelKey: 'portfolio.facts.organizer', value: this.competition()?.organizer ?? '' },
+      {
+        labelKey: 'portfolio.facts.date',
+        value: formatLongDate(this.competition()?.date ?? null, this.data.currentLang()),
+      },
+    ].filter((fact) => fact.value),
+  );
+
+  /** Links to the sections this page adds after the written ones. */
+  extraItems = computed<TocItem[]>(() => [
+    ...(this.relatedProjects().length > 0
+      ? [{ id: 'related-projects', label: this.translate.instant('portfolio.relatedProjects') }]
+      : []),
+    ...(this.documents().length > 0
+      ? [{ id: 'documents', label: this.translate.instant('portfolio.documents') }]
+      : []),
+  ]);
+
+  constructor() {
+    whenDataReady(this.data, () => {
+      const comp = this.competition();
+      if (comp) this.updateSeo(comp);
+      else if (this.data.isComplete()) {
+        this.seoService.markNotFound(this.translate.instant('portfolio.notFound.title'));
+      }
+    });
   }
 
-  async ngOnInit(): Promise<void> {
-    await this.data.initialize();
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    if (id) {
-      const comp = this.data.getCompetitionById(id);
-      if (comp) {
-        this.competition.set(comp);
-        this.images.set(this.data.getAllImages('competition', id));
-        this.relatedProjects.set(this.data.getProjectsBySource('competition', id));
-        this.documents.set(this.data.getDocuments('competition', id));
-        this.updateSeo(comp);
-      }
-    }
+  ngOnInit(): Promise<void> {
+    return this.data.initialize();
   }
 
   private updateSeo(comp: Competition): void {
@@ -53,7 +111,9 @@ export class PortfolioCompetitionDetailComponent implements OnInit {
     const pageUrl = `${siteUrl}/competitions/${comp.id}`;
     const locale = this.translate.currentLang() === 'es' ? 'es_ES' : 'en_US';
     const imageUrl = this.data.getFirstImageUrl('competition', comp.id);
-    const skillNames = this.data.getSkillUsages('competition', comp.id).map(u => this.data.getSkillName(u));
+    const skillNames = this.data
+      .getSkillUsages('competition', comp.id)
+      .map((u) => this.data.getSkillName(u));
 
     this.seoService.updateMeta({
       title: name,

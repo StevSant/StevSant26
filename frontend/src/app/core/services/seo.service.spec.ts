@@ -160,4 +160,48 @@ describe('SeoService', () => {
     service.updateLang('en');
     expect(doc.documentElement.lang).toBe('en');
   });
+
+  it('updateMeta() uses the branded card with its size when the page has no image', () => {
+    service.updateMeta({ title: 'Projects' });
+    expect(metaService.getTag('property="og:image"')?.content).toBe(
+      `${environment.siteUrl}${environment.socialImagePath}`,
+    );
+    expect(metaService.getTag('property="og:image:width"')?.content).toBe('1200');
+  });
+
+  it('updateMeta() does not claim a size for a page image', () => {
+    service.updateMeta({});
+    service.updateMeta({ image: 'https://example.com/project.png' });
+    expect(metaService.getTag('property="og:image"')?.content).toBe(
+      'https://example.com/project.png',
+    );
+    expect(metaService.getTag('property="og:image:width"')).toBeNull();
+  });
+
+  it('markNotFound() blocks indexing and drops the canonical link', () => {
+    service.updateMeta({ url: 'https://example.com/projects' });
+    service.markNotFound('Not found');
+    expect(metaService.getTag('name="robots"')?.content).toContain('noindex');
+    expect(doc.querySelector('link[rel="canonical"]')).toBeNull();
+  });
+
+  it('setJsonLd() keeps CMS text from closing the script element', () => {
+    service.setJsonLd({ name: '</script><b>' });
+    const script = doc.querySelector('script.seo-jsonld');
+    expect(script?.textContent).not.toContain('</script>');
+    expect(JSON.parse(script?.textContent ?? '')).toEqual({ name: '</script><b>' });
+  });
+
+  it('works during prerendering, where there is no browser platform', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: 'server' }] });
+    const serverSeo = TestBed.inject(SeoService);
+    const serverDoc = TestBed.inject(DOCUMENT);
+
+    serverSeo.updateLang('es');
+    serverSeo.setJsonLd({ '@type': 'Person' });
+
+    expect(serverDoc.documentElement.lang).toBe('es');
+    expect(serverDoc.querySelectorAll('script.seo-jsonld')).toHaveLength(1);
+  });
 });

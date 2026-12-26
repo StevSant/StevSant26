@@ -1,12 +1,12 @@
 import { Component, input, output, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { MatIcon } from '@angular/material/icon';
+import { countPages } from '@shared/utils/count-pages.util';
 
 @Component({
   selector: 'app-pagination',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, MatIcon],
+  imports: [TranslatePipe, MatIcon],
   templateUrl: './pagination.component.html',
 })
 export class PaginationComponent {
@@ -19,15 +19,13 @@ export class PaginationComponent {
   /** Items per page */
   pageSize = input<number>(10);
 
+  /** A last page with fewer items than this is shown as part of the page before it */
+  minLastPage = input<number>(1);
+
   /** Emitted when the page changes */
   pageChange = output<number>();
 
-  totalPages = computed(() => {
-    const size = this.pageSize();
-    const total = this.totalItems();
-    if (size <= 0 || total <= 0) return 1;
-    return Math.max(1, Math.ceil(total / size));
-  });
+  totalPages = computed(() => countPages(this.totalItems(), this.pageSize(), this.minLastPage()));
 
   /** Visible page numbers for pagination buttons */
   visiblePages = computed(() => {
@@ -56,7 +54,11 @@ export class PaginationComponent {
     return (this.currentPage() - 1) * this.pageSize() + 1;
   });
 
-  endItem = computed(() => Math.min(this.currentPage() * this.pageSize(), this.totalItems()));
+  endItem = computed(() =>
+    this.currentPage() >= this.totalPages()
+      ? this.totalItems()
+      : this.currentPage() * this.pageSize(),
+  );
 
   goToPage(page: number): void {
     if (page >= 1 && page <= this.totalPages() && page !== this.currentPage()) {

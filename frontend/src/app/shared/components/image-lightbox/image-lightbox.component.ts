@@ -1,25 +1,38 @@
 import {
   Component,
+  DOCUMENT,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
   input,
+  linkedSignal,
   output,
   signal,
-  computed,
-  HostListener,
-  ElementRef,
-  inject,
-  effect,
 } from '@angular/core';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { Image } from '@core/models';
-import { MatIcon } from '@angular/material/icon';
+import { LineIconComponent } from '@shared/components/line-icon';
+import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
+/**
+ * Full-screen image viewer. While open it keeps keyboard focus inside and the page behind it
+ * still; on close focus returns to whatever opened it.
+ */
 @Component({
   selector: 'app-image-lightbox',
   standalone: true,
-  imports: [MatIcon],
+  imports: [CdkTrapFocus, LineIconComponent, TranslatePipe],
   templateUrl: './image-lightbox.component.html',
+  host: {
+    '(document:keydown.escape)': 'close()',
+    '(document:keydown.arrowright)': 'onArrow($event, 1)',
+    '(document:keydown.arrowleft)': 'onArrow($event, -1)',
+  },
 })
-export class ImageLightboxComponent {
-  private el = inject(ElementRef);
+export class ImageLightboxComponent implements OnInit, OnDestroy {
+  private document = inject(DOCUMENT);
+  private previousOverflow = '';
 
   /** All images to navigate through */
   images = input.required<Image[]>();
@@ -33,70 +46,40 @@ export class ImageLightboxComponent {
   /** Emits when the lightbox should close */
   closed = output<void>();
 
-  selectedIndex = signal(0);
+  selectedIndex = linkedSignal(() => this.startIndex());
   zoomed = signal(false);
 
-  currentImage = computed(() => {
-    const imgs = this.images();
-    const idx = this.selectedIndex();
-    return imgs.length > 0 ? imgs[idx] : null;
-  });
-
+  currentImage = computed<Image | null>(() => this.images()[this.selectedIndex()] ?? null);
   hasMultiple = computed(() => this.images().length > 1);
 
-  constructor() {
-    effect(() => {
-      this.selectedIndex.set(this.startIndex());
-    });
+  ngOnInit(): void {
+    this.previousOverflow = this.document.body.style.overflow;
+    this.document.body.style.overflow = 'hidden';
   }
 
-  selectImage(index: number): void {
-    this.zoomed.set(false);
-    this.selectedIndex.set(index);
+  ngOnDestroy(): void {
+    this.document.body.style.overflow = this.previousOverflow;
   }
 
-  nextImage(): void {
-    const imgs = this.images();
-    if (imgs.length <= 1) return;
+  step(offset: number): void {
+    const count = this.images().length;
+    if (count <= 1) return;
     this.zoomed.set(false);
-    this.selectedIndex.update(i => (i + 1) % imgs.length);
-  }
-
-  prevImage(): void {
-    const imgs = this.images();
-    if (imgs.length <= 1) return;
-    this.zoomed.set(false);
-    this.selectedIndex.update(i => (i - 1 + imgs.length) % imgs.length);
+    this.selectedIndex.update((index) => (index + offset + count) % count);
   }
 
   toggleZoom(): void {
-    this.zoomed.update(z => !z);
+    this.zoomed.update((zoomed) => !zoomed);
   }
 
   close(): void {
     this.closed.emit();
   }
 
-  onBackdropClick(event: MouseEvent): void {
-    if ((event.target as HTMLElement).classList.contains('lightbox-backdrop')) {
-      this.close();
-    }
-  }
-
-  @HostListener('document:keydown.Escape')
-  onEscape(): void {
-    this.close();
-  }
-
-  @HostListener('document:keydown.ArrowRight', ['$event'])
-  onArrowRight(event: Event): void {
+  protected onArrow(event: Event, offset: number): void {
+    // Zoomed in, the arrow keys scroll the image instead.
+    if (this.zoomed() || !this.hasMultiple()) return;
     event.preventDefault();
-    this.nextImage();
-  }
-
-  @HostListener('document:keydown.ArrowLeft', ['$event'])
-  onArrowLeft(event: Event): void {
-    event.preventDefault();
-    this.prevImage();
+    this.step(offset);
   }
 }

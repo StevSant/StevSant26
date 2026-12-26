@@ -1,0 +1,47 @@
+.row {
+  display: flex;
+  align-items: center;
+  min-height: 3.25rem;
+  padding-left: 0.75rem;
+}
+
+.row__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row__label {
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row__language {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.row__action {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.5rem;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.row__action:hover {
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-primary);
+}
+
+.row__action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

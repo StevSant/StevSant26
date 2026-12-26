@@ -1,0 +1,36 @@
+<div class="cv" appDisclosure #menu="appDisclosure">
+  <div class="cv__buttons" appTrackInterest [trackType]="'cta'" trackKey="cv" trackLabel="CV">
+    @let preferred = cv.preferred();
+    <button
+      type="button"
+      class="cv__download"
+      [class.cv__download--alone]="cv.documents().length === 1"
+      [disabled]="!preferred || cv.downloading()"
+      [attr.aria-label]="
+        ('portfolio.downloadCV' | translate) +
+        (preferred?.language ? ' (' + preferred?.language?.name + ')' : '')
+      "
+      (click)="cv.download(preferred!)"
+    >
+      <app-line-icon name="download" />
+      CV
+    </button>
+    <!-- Also shown before the documents load, so the header keeps its width when they do. -->
+    @if (cv.documents().length !== 1) {
+      <button
+        type="button"
+        class="cv__more"
+        [disabled]="!preferred"
+        [attr.aria-label]="'portfolio.nav.allCvs' | translate"
+        [attr.aria-controls]="menu.panelId"
+        [attr.aria-expanded]="menu.isOpen()"
+        (click)="menu.toggle()"
+      >
+        <app-line-icon class="cv__chevron" name="chevron" />
+      </button>
+    }
+  </div>
+  <div class="cv__panel" [id]="menu.panelId" [hidden]="!menu.isOpen()">
+    <app-portfolio-cv-list (selected)="menu.close()" />
+  </div>
+</div>

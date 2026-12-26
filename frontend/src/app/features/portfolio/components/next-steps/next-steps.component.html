@@ -1,0 +1,32 @@
+<div class="grid gap-12 lg:grid-cols-2 lg:gap-16">
+  <section class="flex flex-col items-start gap-4">
+    <h2 class="section-heading">{{ 'portfolio.nextSteps.title' | translate }}</h2>
+    <p class="max-w-[48ch] text-(--color-text-secondary)">
+      {{ 'portfolio.nextSteps.message' | translate }}
+    </p>
+    <div class="flex flex-wrap gap-3">
+      <a
+        [routerLink]="contactLink"
+        class="btn-primary whitespace-nowrap"
+        appTrackInterest
+        trackType="cta"
+        trackKey="detail-contact"
+        trackLabel="Contact"
+      >
+        {{ 'portfolio.nextSteps.contact' | translate }}
+      </a>
+      @if (cv.preferred(); as document) {
+        <button
+          type="button"
+          class="btn-secondary whitespace-nowrap"
+          [disabled]="cv.downloading()"
+          (click)="cv.download(document)"
+        >
+          <app-line-icon name="download" />
+          {{ 'portfolio.downloadCV' | translate }}
+        </button>
+      }
+    </div>
+  </section>
+  <ng-content />
+</div>

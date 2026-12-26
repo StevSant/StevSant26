@@ -1,0 +1,23 @@
+<ul class="divide-y divide-(--color-border-primary) border-y border-(--color-border-primary)">
+  @for (doc of documents(); track doc.id) {
+    <li>
+      <a
+        [href]="doc.url"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex items-center justify-between gap-4 py-3 text-(--color-text-primary) hover:underline underline-offset-4"
+      >
+        <span class="min-w-0">
+          <span class="block font-medium break-words">{{ data.getDocumentLabel(doc) }}</span>
+          @if (data.getDocumentDescription(doc)) {
+            <span class="block text-sm text-(--color-text-muted)">
+              {{ data.getDocumentDescription(doc) }}
+            </span>
+          }
+        </span>
+        <app-line-icon name="external" class="text-(--color-text-muted)" />
+        <span class="sr-only">{{ 'portfolio.a11y.newTab' | translate }}</span>
+      </a>
+    </li>
+  }
+</ul>

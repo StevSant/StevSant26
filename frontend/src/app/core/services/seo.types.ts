@@ -3,6 +3,8 @@
  */
 export interface SeoMetaOptions {
   title?: string;
+  /** Use `title` as is, without appending the site name. */
+  isFullTitle?: boolean;
   description?: string;
   image?: string;
   url?: string;

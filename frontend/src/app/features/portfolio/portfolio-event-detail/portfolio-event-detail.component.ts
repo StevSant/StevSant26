@@ -1,18 +1,40 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
-import { ActivatedRoute, RouterModule } from '@angular/router';
+import { Component, computed, inject, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { PortfolioDataService } from '../services/portfolio-data.service';
+import { whenDataReady } from '../services/when-data-ready.util';
 import { SeoService } from '@core/services/seo.service';
 import { TranslateService } from '@core/services/translate.service';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
-import { PortfolioContentSectionsComponent } from '../components/portfolio-content-sections/portfolio-content-sections.component';
 import { ImageGalleryComponent } from '@shared/components/image-gallery/image-gallery.component';
-import { Event, Project, Document } from '@core/models';
+import { PortfolioDetailSkeletonComponent } from '@shared/components/portfolio-detail-skeleton/portfolio-detail-skeleton.component';
+import { DetailHeaderComponent } from '../components/detail-header/detail-header.component';
+import { NextStepsComponent } from '../components/next-steps/next-steps.component';
+import { PortfolioContentSectionsComponent } from '../components/portfolio-content-sections/portfolio-content-sections.component';
+import { PortfolioPageComponent } from '../components/portfolio-page/portfolio-page.component';
+import { ProjectCardComponent } from '../components/project-card/project-card.component';
+import { PortfolioNotFoundComponent } from '../portfolio-not-found/portfolio-not-found.component';
+import { DocumentListComponent } from '../components/document-list/document-list.component';
+import { DetailFact, TocItem, portfolioLink, splitLede } from '../utils';
+import { Document, Event, Project } from '@core/models';
+import { formatLongDate } from '@shared/utils/format-long-date.util';
 
 @Component({
   selector: 'app-portfolio-event-detail',
   standalone: true,
-  imports: [CommonModule, DatePipe, RouterModule, TranslatePipe, PortfolioContentSectionsComponent, ImageGalleryComponent],
+  imports: [
+    TranslatePipe,
+    ImageGalleryComponent,
+    PortfolioDetailSkeletonComponent,
+    DetailHeaderComponent,
+    NextStepsComponent,
+    PortfolioContentSectionsComponent,
+    PortfolioPageComponent,
+    ProjectCardComponent,
+    PortfolioNotFoundComponent,
+    DocumentListComponent,
+  ],
   templateUrl: './portfolio-event-detail.component.html',
 })
 export class PortfolioEventDetailComponent implements OnInit {
@@ -21,29 +43,58 @@ export class PortfolioEventDetailComponent implements OnInit {
   private seoService = inject(SeoService);
   private translate = inject(TranslateService);
 
-  event = signal<Event | null>(null);
-  images = signal<import('@core/models').Image[]>([]);
-  relatedProjects = signal<Project[]>([]);
-  documents = signal<Document[]>([]);
-  showDocuments = signal(false);
+  private id = toSignal(this.route.paramMap.pipe(map((params) => Number(params.get('id')))), {
+    requireSync: true,
+  });
 
-  toggleDocuments(): void {
-    this.showDocuments.update(v => !v);
+  protected readonly backLink = portfolioLink('events');
+
+  event = computed<Event | null>(() => this.data.getEventById(this.id()) ?? null);
+  images = computed(() => this.data.getAllImages('event', this.id()));
+  relatedProjects = computed<Project[]>(() => this.data.getProjectsBySource('event', this.id()));
+  documents = computed<Document[]>(() => this.data.getDocuments('event', this.id()));
+  usages = computed(() => this.data.getSkillUsages('event', this.id()));
+
+  name = computed(() => {
+    const event = this.event();
+    return event ? this.data.getEntityTranslation(event, 'name') : '';
+  });
+  description = computed(() => {
+    const event = this.event();
+    return splitLede(event ? this.data.getEntityTranslation(event, 'description') : '');
+  });
+
+  facts = computed<DetailFact[]>(() =>
+    [
+      {
+        labelKey: 'portfolio.facts.date',
+        value: formatLongDate(this.event()?.assisted_at ?? null, this.data.currentLang()),
+      },
+    ].filter((fact) => fact.value),
+  );
+
+  /** Links to the sections this page adds after the written ones. */
+  extraItems = computed<TocItem[]>(() => [
+    ...(this.relatedProjects().length > 0
+      ? [{ id: 'related-projects', label: this.translate.instant('portfolio.relatedProjects') }]
+      : []),
+    ...(this.documents().length > 0
+      ? [{ id: 'documents', label: this.translate.instant('portfolio.documents') }]
+      : []),
+  ]);
+
+  constructor() {
+    whenDataReady(this.data, () => {
+      const evt = this.event();
+      if (evt) this.updateSeo(evt);
+      else if (this.data.isComplete()) {
+        this.seoService.markNotFound(this.translate.instant('portfolio.notFound.title'));
+      }
+    });
   }
 
-  async ngOnInit(): Promise<void> {
-    await this.data.initialize();
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    if (id) {
-      const evt = this.data.getEventById(id);
-      if (evt) {
-        this.event.set(evt);
-        this.images.set(this.data.getAllImages('event', id));
-        this.relatedProjects.set(this.data.getProjectsBySource('event', id));
-        this.documents.set(this.data.getDocuments('event', id));
-        this.updateSeo(evt);
-      }
-    }
+  ngOnInit(): Promise<void> {
+    return this.data.initialize();
   }
 
   private updateSeo(evt: Event): void {

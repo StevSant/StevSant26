@@ -140,4 +140,24 @@ describe('PortfolioProjectsComponent', () => {
     expect(component.searchText()).toBe('');
     expect(component.selectedSkill()).toBe('CSS');
   });
+
+  it('shows seven projects on one page instead of leaving one alone on the second', () => {
+    mockDataService.projects.set([1, 2, 3, 4, 5, 6, 7].map((id) => ({ id, translations: [] })));
+    const component = TestBed.createComponent(PortfolioProjectsComponent).componentInstance;
+
+    expect(component.totalPages()).toBe(1);
+    expect(component.leadProject()?.id).toBe(1);
+    expect(component.featureProjects().map((p) => p.id)).toEqual([2, 3]);
+    expect(component.listedProjects().map((p) => p.id)).toEqual([4, 5, 6, 7]);
+  });
+
+  it('shows a filtered list as plain rows, without a lead project', () => {
+    mockDataService.projects.set([{ id: 1, translations: [] }]);
+    mockDataService.getEntityTranslation.mockReturnValue('angular');
+    const component = TestBed.createComponent(PortfolioProjectsComponent).componentInstance;
+    component.onSearchChange('angular');
+
+    expect(component.leadProject()).toBeNull();
+    expect(component.listedProjects().map((p) => p.id)).toEqual([1]);
+  });
 });

@@ -523,7 +523,13 @@
     "skillAndSourceRequired": "La habilidad y el ID de fuente son requeridos"
   },
   "portfolio": {
+    "loadError": {
+      "message": "No se pudo cargar parte del contenido. Revisa tu conexión e inténtalo de nuevo.",
+      "retry": "Reintentar"
+    },
     "nav": {
+      "language": "Idioma",
+      "allCvs": "Todas las versiones del CV",
       "home": "Inicio",
       "about": "Sobre mí",
       "projects": "Proyectos",
@@ -542,9 +548,9 @@
       "projects": "Proyectos",
       "experience": "Experiencia",
       "skills": "Habilidades",
-      "competitions": "Competencias y Premios",
-      "events": "Eventos Asistidos",
-      "education": "Formación y Capacitación",
+      "competitions": "Competencias y premios",
+      "events": "Eventos asistidos",
+      "education": "Formación y capacitación",
       "contact": "Contáctame"
     },
     "empty": {
@@ -565,7 +571,7 @@
     "about": "Acerca de",
     "gallery": "Galería",
     "skillsUsed": "Habilidades Utilizadas",
-    "relatedProjects": "Proyectos Relacionados",
+    "relatedProjects": "Proyectos relacionados",
     "documents": "Documentos",
     "viewDocument": "Ver Documento",
     "downloadDocument": "Descargar",
@@ -583,22 +589,32 @@
     "downloadCV": "Descargar CV",
     "allRightsReserved": "Todos los derechos reservados.",
     "home": {
-      "viewProjects": "Ver Proyectos",
       "getInTouch": "Contáctame",
-      "featuredProjects": "Proyectos Destacados",
+      "featuredProjects": "Trabajo seleccionado",
       "viewAllProjects": "Ver todos los proyectos",
       "viewAllSkills": "Ver todas las habilidades",
-      "stats": {
-        "yearsExperience": "Años de Experiencia",
-        "projects": "Proyectos",
-        "skills": "Habilidades"
-      },
       "map": {
-        "basedIn": "Ubicado en",
         "available": "Disponible para trabajar",
         "unavailable": "No disponible",
-        "timezone": "Zona horaria",
-        "coordinates": "Coordenadas"
+        "localTime": "{{time}} hora local ({{offset}})"
+      },
+      "roleAt": "{{role}} en {{company}}",
+      "currentWork": "Qué hago ahora",
+      "earlierAt": "Antes en {{company}}",
+      "alsoOngoing": "También en curso",
+      "viewAllExperience": "Ver toda la experiencia",
+      "usedAt": "Lo que uso en {{company}}",
+      "mostUsedInProjects": "Más usadas en proyectos",
+      "projectCount": "{{count}} proyectos",
+      "facts": {
+        "years": "{{count}} años",
+        "yearsDetail": "desarrollando software, desde {{year}}",
+        "projects": "{{count}} proyectos",
+        "projectsDetail": "documentados en este sitio"
+      },
+      "contact": {
+        "title": "Hablemos",
+        "available": "Tengo disponibilidad para nuevos roles, desde {{location}}."
       }
     },
     "skillLevel": {
@@ -620,19 +636,85 @@
       "messagePlaceholder": "Escribe tu mensaje aquí...",
       "send": "Enviar Mensaje",
       "sent": "¡Mensaje preparado! Se abrirá tu cliente de correo.",
-      "orFindMe": "O encuéntrame en"
+      "orFindMe": "O encuéntrame en",
+      "direct": "Contacto directo",
+      "copyEmail": "Copiar correo",
+      "copied": "Copiado.",
+      "copyFailed": "Tu navegador bloqueó la copia. Selecciona el texto y cópialo a mano.",
+      "writeTitle": "Escribe un mensaje",
+      "howItWorks": "Esto prepara un correo en tu propia aplicación de correo. Nada se envía desde esta página.",
+      "nameRequired": "Escribe tu nombre.",
+      "messageRequired": "Escribe un mensaje.",
+      "openDraft": "Abrir en mi correo",
+      "draftOpened": "Tu aplicación de correo debería haberse abierto con el mensaje listo para enviar. Si no se abrió, copia el mensaje y envíalo a {{email}}.",
+      "copyMessage": "Copiar mensaje",
+      "subject": "Mensaje de {{name}}"
     },
     "notFound": {
       "title": "Página no encontrada",
       "message": "La página que buscas no existe o ha sido movida.",
       "backHome": "Volver al inicio"
     },
+    "palette": {
+      "title": "Buscar en el portafolio",
+      "trigger": "Buscar",
+      "placeholder": "Proyecto, habilidad o acción",
+      "close": "Cerrar búsqueda",
+      "results": "Resultados",
+      "oneResult": "1 resultado",
+      "resultCount": "{{ count }} resultados",
+      "empty": "Nada coincide con \"{{ query }}\". Prueba con \"CV\", \"contacto\" o una tecnología.",
+      "hintMove": "moverse",
+      "hintRun": "abrir",
+      "hintClose": "cerrar",
+      "contact": "Contactar a Bryan",
+      "downloadCv": "Descargar CV",
+      "viewCv": "Ver CV",
+      "copyEmail": "Copiar correo",
+      "emailCopied": "Correo copiado: {{ email }}",
+      "openProfile": "Abrir {{ name }}",
+      "switchLanguage": "Cambiar a {{ name }}",
+      "switchTheme": "Usar tema {{ name }}",
+      "groups": {
+        "actions": "Acciones rápidas",
+        "pages": "Páginas",
+        "projects": "Proyectos",
+        "experience": "Experiencia",
+        "skills": "Habilidades",
+        "preferences": "Preferencias"
+      },
+      "keywords": {
+        "cv": "cv curriculum vitae hoja de vida resume pdf descargar download ver view",
+        "contact": "contacto contact correo email mail mensaje message contratar hire entrevista interview whatsapp",
+        "home": "inicio home principal",
+        "projects": "proyectos projects trabajos work portafolio portfolio",
+        "experience": "experiencia experience trabajo work empleo job carrera career",
+        "skills": "habilidades skills tecnologias technologies stack herramientas tools",
+        "education": "formacion education estudios studies universidad university titulo degree certificados certificates",
+        "competitions": "competencias competitions concursos contests hackathon premios awards",
+        "events": "eventos events charlas talks conferencias conferences",
+        "language": "idioma language lenguaje español spanish ingles english",
+        "theme": "tema theme apariencia appearance color oscuro dark claro light modo mode"
+      }
+    },
     "a11y": {
+      "mainNavigation": "Navegación principal",
       "skipToContent": "Saltar al contenido",
       "openMenu": "Abrir menú",
       "closeMenu": "Cerrar menú",
       "closeModal": "Cerrar",
-      "resultsFound": "resultados encontrados"
+      "resultsFound": "resultados encontrados",
+      "portraitOf": "Retrato de {{name}}",
+      "screenshotOf": "Captura de {{title}}",
+      "highlights": "Datos destacados",
+      "footerNavigation": "Navegación del pie de página",
+      "newTab": "se abre en una pestaña nueva",
+      "enlargeImage": "Ampliar imagen",
+      "previousImage": "Imagen anterior",
+      "nextImage": "Imagen siguiente",
+      "showImage": "Mostrar imagen {{number}}",
+      "imageViewer": "Visor de imágenes",
+      "zoomImage": "Acercar imagen"
     },
     "filter": {
       "searchPlaceholder": "Buscar...",
@@ -644,11 +726,60 @@
       "skills": "Habilidades",
       "company": "Empresa",
       "category": "Categoría",
-      "noResults": "No se encontraron resultados"
+      "noResults": "No se encontraron resultados",
+      "all": "Todas",
+      "allSkills": "Todas las habilidades",
+      "allCategories": "Todas las categorías",
+      "noProjects": "Ningún proyecto coincide con estos filtros.",
+      "noSkills": "Ninguna habilidad coincide con estos filtros.",
+      "clear": "Limpiar filtros"
     },
     "careerAt": "Trayectoria en",
     "currentRole": "Este rol",
-    "ongoing": "En curso"
+    "ongoing": "En curso",
+    "moreCount": "+{{count}} más",
+    "partCount": "{{count}} partes",
+    "current": "Actual",
+    "onThisPage": "En esta página",
+    "allProjects": "Todos los proyectos",
+    "projectParts": "Partes de este proyecto",
+    "nextProject": "Siguiente proyecto",
+    "links": {
+      "code": "Ver código",
+      "site": "Visitar sitio",
+      "video": "Ver video demo",
+      "demo": "Demo en vivo"
+    },
+    "facts": {
+      "stack": "Tecnologías",
+      "date": "Fecha",
+      "dates": "Fechas",
+      "duration": "Duración",
+      "builtFor": "Creado para",
+      "partOf": "Parte de",
+      "organizer": "Organizador"
+    },
+    "nextSteps": {
+      "title": "¿Hablamos?",
+      "message": "Escríbeme con una vacante o una pregunta, o llévate mi CV.",
+      "contact": "Contactar"
+    },
+    "skills": {
+      "intro": "Agrupadas según cuánto las respalda el trabajo de este sitio, con enlaces a ese trabajo.",
+      "core": {
+        "title": "Principales",
+        "description": "Nivel avanzado, usadas en tres o más proyectos o roles."
+      },
+      "strong": {
+        "title": "Sólidas",
+        "description": "Nivel avanzado, usadas en menos lugares."
+      },
+      "working": {
+        "title": "Conocimiento práctico",
+        "description": "Nivel básico a intermedio."
+      },
+      "languages": "Idiomas"
+    }
   },
   "dashboardFilter": {
     "all": "Todos",

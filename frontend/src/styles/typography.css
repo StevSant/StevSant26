@@ -8,42 +8,42 @@
 }
 
 /* ============================================
-   Hero gradient text & typing cursor
+   Section headings (app-section-heading)
    ============================================ */
-.gradient-text-animated {
-  background: linear-gradient(
-    135deg,
-    var(--color-text-primary) 0%,
-    var(--color-accent) 50%,
-    var(--color-text-primary) 100%
-  );
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  animation: gradient-shift 4s ease-in-out infinite;
+.section-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.5rem + 1.1vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+  text-wrap: balance;
 }
 
-@keyframes gradient-shift {
-  0%,
-  100% {
-    background-position: 0% center;
-  }
-  50% {
-    background-position: 200% center;
-  }
+.section-heading--page {
+  font-size: clamp(2rem, 1.65rem + 1.5vw, 2.5rem);
 }
 
-.typing-cursor::after {
-  content: '|';
-  animation: blink 0.8s step-end infinite;
-  color: var(--color-accent);
+.section-subheading {
+  margin-top: 0.625rem;
+  max-width: 60ch;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
 }
 
-@keyframes blink {
-  50% {
-    opacity: 0;
-  }
+/* ============================================
+   Long-form text written in the CMS
+   ============================================ */
+.prose-cms {
+  max-width: 65ch;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+
+.prose-cms p + p {
+  margin-top: 1.25em;
 }
 
 /* ============================================

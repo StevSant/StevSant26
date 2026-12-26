@@ -1,0 +1,87 @@
+@let isLead = variant() === 'lead';
+@let isCompact = variant() === 'compact';
+
+<article
+  [class]="
+    isLead
+      ? 'grid gap-5 md:grid-cols-12 md:gap-10 md:items-center'
+      : isCompact
+        ? 'grid grid-cols-[6.5rem_1fr] gap-4 sm:grid-cols-[10rem_1fr] sm:gap-5'
+        : 'flex flex-col gap-4'
+  "
+>
+  @if (imageUrl(); as src) {
+    <div
+      class="shared-project-image overflow-hidden rounded-(--radius-md) border border-(--color-border-primary) transition-colors group-hover:border-(--color-text-muted)"
+      [class.md:col-span-7]="isLead"
+      [class.self-start]="isCompact"
+      [style.view-transition-name]="transitionName()"
+    >
+      <app-progressive-image
+        [src]="src"
+        alt=""
+        [priority]="priority()"
+        [sizes]="
+          isLead
+            ? '(min-width: 1152px) 640px, (min-width: 768px) 58vw, 100vw'
+            : isCompact
+              ? '160px'
+              : '(min-width: 1152px) 540px, (min-width: 768px) 50vw, 100vw'
+        "
+        [containerClass]="isCompact ? 'aspect-[4/3]' : 'aspect-[16/9]'"
+        [imgClass]="imagePosition() === 'top' ? 'object-cover object-top' : 'object-cover'"
+      />
+    </div>
+  }
+
+  <div
+    class="flex min-w-0 flex-col gap-2.5"
+    [class.md:col-span-5]="isLead && imageUrl()"
+    [class.md:col-span-12]="isLead && !imageUrl()"
+    [class.col-span-2]="isCompact && !imageUrl()"
+  >
+    @if (outcome()) {
+      <p
+        class="w-fit rounded-(--radius-sm) bg-(--color-accent) px-2.5 py-1 text-sm font-semibold text-(--btn-primary-text)"
+      >
+        {{ outcome() }}
+      </p>
+    }
+
+    <div>
+      <ng-container *ngTemplateOutlet="headingLevel() === 2 ? level2 : level3" />
+      @if (meta()) {
+        <p class="mt-1 font-mono text-[0.8125rem] text-(--color-text-muted)">{{ meta() }}</p>
+      }
+    </div>
+
+    @if (description()) {
+      <p
+        class="text-(--color-text-secondary) leading-relaxed text-pretty"
+        [class]="
+          isLead ? 'line-clamp-5' : isCompact ? 'line-clamp-2 text-[0.9375rem]' : 'line-clamp-3'
+        "
+      >
+        {{ description() }}
+      </p>
+    }
+
+    <div class="pointer-events-none relative z-10 flex flex-col gap-2.5 [&_a]:pointer-events-auto">
+      <ng-content />
+    </div>
+  </div>
+</article>
+
+<ng-template #title>
+  <a
+    [routerLink]="link()"
+    class="text-(--color-text-primary) decoration-(--color-text-muted) decoration-1 underline-offset-4 group-hover:underline after:absolute after:inset-0"
+    >{{ heading() }}</a
+  >
+</ng-template>
+<ng-template #level2>
+  <h2 [class]="titleClass()"><ng-container *ngTemplateOutlet="title" /></h2>
+</ng-template>
+<ng-template #level3>
+  <h3 [class]="titleClass()"><ng-container *ngTemplateOutlet="title" /></h3>
+</ng-template>

@@ -24,18 +24,26 @@ describe('ProgressiveImageComponent', () => {
     expect(progressiveImage).toBeTruthy();
   });
 
-  it('should have loaded signal start as false', () => {
+  it('never hides the image, so it shows before hydration', () => {
     const fixture = TestBed.createComponent(TestHostComponent);
     fixture.detectChanges();
-    const component = fixture.debugElement.children[0].componentInstance as ProgressiveImageComponent;
-    expect(component.loaded()).toBe(false);
+    const image: HTMLImageElement = fixture.nativeElement.querySelector('img');
+    expect(image.getAttribute('src')).toBe('https://example.com/img.jpg');
+    expect(image.alt).toBe('Test');
+    expect(image.style.opacity).toBe('');
+    expect(image.style.filter).toBe('');
   });
 
-  it('should set loaded to true when onImageLoad is called', () => {
-    const fixture = TestBed.createComponent(TestHostComponent);
+  it('loads priority images at once and others lazily', () => {
+    const fixture = TestBed.createComponent(ProgressiveImageComponent);
+    fixture.componentRef.setInput('src', 'https://example.com/img.jpg');
     fixture.detectChanges();
-    const component = fixture.debugElement.children[0].componentInstance as ProgressiveImageComponent;
-    component.onImageLoad();
-    expect(component.loaded()).toBe(true);
+    const image: HTMLImageElement = fixture.nativeElement.querySelector('img');
+    expect(image.getAttribute('loading')).toBe('lazy');
+
+    fixture.componentRef.setInput('priority', true);
+    fixture.detectChanges();
+    expect(image.getAttribute('loading')).toBe('eager');
+    expect(image.getAttribute('fetchpriority')).toBe('high');
   });
 });

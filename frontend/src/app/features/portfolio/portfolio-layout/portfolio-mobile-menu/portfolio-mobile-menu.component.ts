@@ -1,39 +1,35 @@
-import { Component, output, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
-import { TranslatePipe } from '@shared/pipes/translate.pipe';
+import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import { LanguageSelectorComponent } from '@shared/components/language-selector/language-selector.component';
+import { LineIconComponent } from '@shared/components/line-icon';
+import { ThemeToggleComponent } from '@shared/components/theme-toggle/theme-toggle.component';
 import { TrackInterestDirective } from '@shared/directives/track-interest.directive';
-import { PortfolioDataService } from '../../services/portfolio-data.service';
-import { AnalyticsTrackingService } from '@core/services/analytics-tracking.service';
-import { Document } from '@core/models';
-import { downloadFile } from '@shared/utils/download-file.util';
+import { TranslatePipe } from '@shared/pipes/translate.pipe';
+import { CvService } from '../../services/cv.service';
+import { PortfolioCvListComponent } from '../portfolio-cv-menu/portfolio-cv-list.component';
+import { PORTFOLIO_NAV_LINKS } from '../portfolio-nav-links.constants';
+import { PortfolioPaletteTriggerComponent } from '../portfolio-palette/portfolio-palette-trigger.component';
 
 @Component({
   selector: 'app-portfolio-mobile-menu',
-  standalone: true,
-  imports: [CommonModule, RouterModule, TranslatePipe, TrackInterestDirective],
+  imports: [
+    LanguageSelectorComponent,
+    LineIconComponent,
+    PortfolioCvListComponent,
+    PortfolioPaletteTriggerComponent,
+    RouterLink,
+    RouterLinkActive,
+    ThemeToggleComponent,
+    TrackInterestDirective,
+    TranslatePipe,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './portfolio-mobile-menu.component.html',
+  styleUrl: './portfolio-mobile-menu.component.css',
 })
 export class PortfolioMobileMenuComponent {
-  protected data = inject(PortfolioDataService);
-  private analytics = inject(AnalyticsTrackingService);
+  protected readonly cv = inject(CvService);
+  protected readonly links = PORTFOLIO_NAV_LINKS;
 
-  closeMobileMenu = output<void>();
-
-  downloading = signal(false);
-
-  async downloadCv(cv: Document): Promise<void> {
-    if (this.downloading()) return;
-    this.downloading.set(true);
-    this.analytics.trackCvDownload({
-      documentId: cv.id,
-      fileName: cv.label || cv.file_name || 'CV',
-      language: cv.language?.name || undefined,
-    });
-    try {
-      await downloadFile(cv.url, cv.file_name || 'CV.pdf');
-    } finally {
-      this.downloading.set(false);
-    }
-  }
+  readonly closeMobileMenu = output<void>();
 }

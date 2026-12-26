@@ -89,6 +89,13 @@ const portfolioChildren: Routes = [
       ),
   },
   {
+    path: 'not-found',
+    loadComponent: () =>
+      import('./features/portfolio/portfolio-not-found/portfolio-not-found.component').then(
+        (m) => m.PortfolioNotFoundComponent,
+      ),
+  },
+  {
     path: '**',
     loadComponent: () =>
       import('./features/portfolio/portfolio-not-found/portfolio-not-found.component').then(

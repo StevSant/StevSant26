@@ -1,56 +1,79 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="utf-8" />
-    <title>StevSant | Portfolio</title>
+    <title>Bryan Steven Menoscal Santana | StevSant</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="StevSant — Professional portfolio showcasing software projects, technical skills, work experience, education, competitions and events."
+      content="Portafolio de Bryan Steven Menoscal Santana (StevSant): proyectos de software, experiencia laboral, habilidades técnicas, formación, competencias y eventos."
     />
-    <meta
-      name="keywords"
-      content="portfolio, software developer, projects, skills, experience, education, competitions, events"
-    />
-    <meta name="author" content="StevSant" />
+    <meta name="author" content="Bryan Steven Menoscal Santana" />
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#0a0a0a" />
     <meta name="color-scheme" content="light dark" />
 
+    <!--
+      Fallback metadata, replaced per route by SeoService. It is what link previews read for pages
+      rendered in the browser (/from/:source and items added after the last deploy), so it has no
+      canonical or og:url: those would present every such page as the home page.
+    -->
     <!-- Open Graph -->
-    <meta property="og:title" content="StevSant | Portfolio" />
+    <meta property="og:title" content="Bryan Steven Menoscal Santana | StevSant" />
     <meta
       property="og:description"
-      content="StevSant — Professional portfolio showcasing software projects, technical skills, work experience, education, competitions and events."
+      content="Portafolio de Bryan Steven Menoscal Santana (StevSant): proyectos de software, experiencia laboral, habilidades técnicas, formación, competencias y eventos."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://stevsant.vercel.app" />
     <meta property="og:site_name" content="StevSant" />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:image" content="https://stevsant.vercel.app/og-image-v1.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
 
     <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="StevSant | Portfolio" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Bryan Steven Menoscal Santana | StevSant" />
     <meta
       name="twitter:description"
-      content="StevSant — Professional portfolio showcasing software projects, technical skills, work experience, education, competitions and events."
+      content="Portafolio de Bryan Steven Menoscal Santana (StevSant): proyectos de software, experiencia laboral, habilidades técnicas, formación, competencias y eventos."
     />
+    <meta name="twitter:image" content="https://stevsant.vercel.app/og-image-v1.png" />
 
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="canonical" href="https://stevsant.vercel.app" />
 
     <!-- Preconnect to external origins -->
     <link rel="preconnect" href="https://veelrxhltxgdbhytjpcu.supabase.co" crossorigin />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
-    <!-- Material Symbols for content section icons (dashboard + portfolio) -->
+    <!-- Self-hosted fonts; the @font-face rules are in styles/fonts.css -->
     <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&display=swap"
+      rel="preload"
+      href="/fonts/instrument-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
+    <link
+      rel="preload"
+      href="/fonts/jetbrains-mono-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <!-- Apply the saved theme before first paint. Key and class names must match ThemeService. -->
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem('portfolio-theme');
+          if (!/^(dark-elegant|light-elegant|midnight-blue|warm-sepia)$/.test(theme || '')) return;
+          var root = document.documentElement;
+          root.className = root.className.replace(/\btheme-[\w-]+/g, '').trim();
+          root.classList.add('theme-' + theme);
+        } catch (e) {}
+      })();
+    </script>
     <!-- Capture referrer source before Angular router strips query params or redirects /from/:source -->
     <script>
       (function () {
@@ -112,5 +135,7 @@
   </head>
   <body>
     <app-root></app-root>
+    <!-- Inert. Keeps every theme in the inlined critical CSS, which only includes classes found in the page. -->
+    <template class="theme-light-elegant theme-midnight-blue theme-warm-sepia"></template>
   </body>
 </html>
